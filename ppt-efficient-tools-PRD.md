@@ -1,4 +1,4 @@
-# Juary PPT Tools｜个人 PowerPoint 工具箱需求文档
+# ppt-efficient-tools｜个人 PowerPoint 工具箱需求文档
 
 版本 v0.1 草案 · 2026-12-14 · 目标环境 Windows / PowerPoint 2024 桌面版 64 位
 

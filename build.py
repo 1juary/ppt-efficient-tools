@@ -1,0 +1,61 @@
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import xml.etree.ElementTree as ET
+import sys
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / 'build'
+REL = 'http://schemas.openxmlformats.org/package/2006/relationships'
+UI = 'http://schemas.microsoft.com/office/2006/relationships/ui/extensibility'
+RIBBON = 'customUI/customUI.xml'
+
+def package(src, dst):
+    ribbon = (ROOT / 'ribbon.xml').read_bytes()
+    ET.fromstring(ribbon)
+    with ZipFile(src) as z:
+        if 'ppt/vbaProject.bin' not in z.namelist():
+            raise ValueError('Missing VBA project')
+        rel = ET.fromstring(z.read('_rels/.rels'))
+        if RIBBON in z.namelist() or any('ui/extensibility' in r.get('Type','') for r in rel):
+            raise ValueError('Use a clean macro presentation without a Ribbon')
+        ET.SubElement(rel, '{%s}Relationship' % REL, Id='rIdJuaryM0', Type=UI, Target=RIBBON)
+        types = ET.fromstring(z.read('[Content_Types].xml'))
+        main = next(e for e in types if e.get('PartName') == '/ppt/presentation.xml')
+        if main.get('ContentType') != 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml':
+            raise ValueError('Expected PPTM')
+        if dst.suffix == '.ppam':
+            main.set('ContentType','application/vnd.ms-powerpoint.addin.macroEnabled.main+xml')
+        ET.SubElement(types, '{%s}Override' % types.tag[1:].split('}')[0],
+                      PartName='/'+RIBBON, ContentType='application/xml')
+        changes = {'_rels/.rels':rel,'[Content_Types].xml':types}
+        with ZipFile(dst,'w',ZIP_DEFLATED) as out:
+            for name in z.namelist():
+                out.writestr(name, ET.tostring(changes[name], encoding='utf-8', xml_declaration=True)
+                             if name in changes else z.read(name))
+            out.writestr(RIBBON, ribbon)
+        with ZipFile(dst) as check:
+            assert check.testzip() is None
+            assert check.read('ppt/vbaProject.bin') == z.read('ppt/vbaProject.bin')
+
+if __name__ == '__main__':
+    OUT.mkdir(exist_ok=True)
+    for name in ('JTCore.bas','JTEvents.cls'):
+        source = (ROOT/name).read_text(encoding='utf-8-sig')
+        (OUT/name).write_text(source, encoding='gbk')
+    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source.pptm'
+    if len(sys.argv) == 1:
+        from win32com.client import Dispatch
+        if src.exists(): raise FileExistsError("Move build/source.pptm before rebuilding, or specify it explicitly")
+        app = Dispatch('PowerPoint.Application')
+        deck = app.Presentations.Add(False)
+        try:
+            for name in ('JTCore.bas','JTEvents.cls'):
+                deck.VBProject.VBComponents.Import(str(OUT/name))
+            deck.SaveAs(str(src.resolve()),25)
+        finally:
+            deck.Saved = True
+            deck.Close()
+    for ext in ('.pptm','.ppam'):
+        package(src, OUT/('ppt-efficient-tools-M0'+ext))
+    print('Built in', OUT)
+

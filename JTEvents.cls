@@ -1,0 +1,19 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1
+END
+Attribute VB_Name = "JTEvents"
+Option Explicit
+Public WithEvents Host As PowerPoint.Application
+
+Private Sub Host_WindowSelectionChange(ByVal Sel As Selection)
+    JTCheckPage
+End Sub
+
+Private Sub Host_WindowDeactivate(ByVal Pres As Presentation, ByVal Wn As DocumentWindow)
+    JTReset
+End Sub
+
+Private Sub Host_PresentationClose(ByVal Pres As Presentation)
+    JTReset
+End Sub

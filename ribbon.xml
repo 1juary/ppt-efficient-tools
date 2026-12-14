@@ -1,0 +1,8 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="JTLoad">
+ <ribbon><tabs><tab id="jtTab" label="Juary"><group id="jtGroup" label="图片排版">
+  <button id="jtRef" label="设为基准" onAction="JTReference" screentip="单选一张未裁剪、未旋转的嵌入图片"/>
+  <button id="jtWidth" label="等宽" onAction="JTWidth" screentip="保持左上角和图片比例"/>
+  <button id="jtUndo" label="恢复上次操作" onAction="JTRestore" screentip="恢复本页最近一次等宽前的尺寸"/>
+  <labelControl id="jtStatus" getLabel="JTStatus"/>
+ </group></tab></tabs></ribbon>
+</customUI>

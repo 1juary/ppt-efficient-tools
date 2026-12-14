@@ -1,0 +1,60 @@
+import collections.abc
+from pptx import Presentation
+from pptx.util import Mm
+from PIL import Image, ImageDraw
+from io import BytesIO
+from build import OUT, ROOT, package, ZipFile, ET, RIBBON, UI
+import tempfile
+from pathlib import Path
+
+def sample():
+    deck = Presentation()
+    deck.slide_width, deck.slide_height = Mm(320), Mm(180)
+    for case in ('Equal width + restore', 'Overflow: reject all', 'Cropped: reject all'):
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        slide.shapes.add_textbox(Mm(18),Mm(12),Mm(280),Mm(18)).text = case
+        for k,(x,w,h,color) in enumerate([(20,40,20,'#224863'),(110,20,30,'#167568'),(210,30,15,'#B04A26')]):
+            img = Image.new('RGB',(w*10,h*10),color)
+            draw = ImageDraw.Draw(img)
+            draw.ellipse((20,20,110,110),outline='white',width=4)
+            stream = BytesIO()
+            img.save(stream,'PNG')
+            if case.startswith('Overflow') and k==2:
+                x = 285
+            pic = slide.shapes.add_picture(stream,Mm(x),Mm(50),Mm(w),Mm(h))
+            pic.name = 'ABC'[k]
+            if case.startswith('Cropped') and k==2:
+                pic.crop_left = 0.1
+            slide.shapes.add_textbox(Mm(x),Mm(120),Mm(55),Mm(15)).text = f'{pic.name}  {w} x {h} mm'
+    OUT.mkdir(exist_ok=True)
+    file = OUT/'M0-test.pptx'
+    deck.save(file)
+    slides = Presentation(file).slides
+    assert len(slides)==3
+    pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
+    assert [40*p.height/p.width for p in pics]==[20,60,20]
+    assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
+    assert slides[2].shapes[5].crop_left==0.1
+
+def test_package():
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp)/'fixture.pptm'
+        with ZipFile(src,'w') as z:
+            z.writestr('ppt/vbaProject.bin', b'test-only')
+            z.writestr('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>')
+            z.writestr('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml"/></Types>')
+        for ext in ('.pptm','.ppam'):
+            dst = src.with_name('output'+ext)
+            package(src,dst)
+            with ZipFile(dst) as z:
+                assert ET.fromstring(z.read('_rels/.rels'))[0].get('Type')==UI
+                assert (b'addin.' in z.read('[Content_Types].xml')) == (ext=='.ppam')
+                code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
+                for el in ET.fromstring(z.read(RIBBON)).iter():
+                    for key in ('onLoad','onAction','getLabel'):
+                        if key in el.attrib:
+                            assert 'Public Sub '+el.get(key)+'(' in code
+if __name__=='__main__':
+    sample()
+    test_package()
+    print('PASS: sample, package, callback names')
