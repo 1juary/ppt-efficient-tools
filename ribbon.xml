@@ -79,22 +79,6 @@
    <button id="jtSplit" label="按段拆分" onAction="JTText"/>
    <button id="jtMerge" label="合并文本框" onAction="JTText"/>
   </group>
-  <group id="jtGuideGroup" label="参考线布局">
-   <menu id="jtGuideVert" label="对齐竖线">
-    <button id="jtGL" label="左边" onAction="JTGuide"/>
-    <button id="jtGCX" label="水平中心" onAction="JTGuide"/>
-    <button id="jtGR" label="右边" onAction="JTGuide"/>
-   </menu>
-   <menu id="jtGuideHoriz" label="对齐横线">
-    <button id="jtGT" label="顶边" onAction="JTGuide"/>
-    <button id="jtGCY" label="垂直中心" onAction="JTGuide"/>
-    <button id="jtGB" label="底边" onAction="JTGuide"/>
-   </menu>
-   <menu id="jtGuideFit" label="铺满区间">
-    <button id="jtGW" label="两条竖线之间等宽铺满" onAction="JTGuide"/>
-    <button id="jtGH" label="两条横线之间等高铺满" onAction="JTGuide"/>
-   </menu>
-  </group>
   <group id="jtOriginalGroup" label="原位副本">
    <button id="jtCloneCopy" label="原位复制" screentip="复制实际对象，使用系统剪贴板" onAction="JTClipboard"/>
    <button id="jtClonePaste" label="原位粘贴" screentip="在缩略图中多选页面即可批量粘贴" onAction="JTClipboard"/>

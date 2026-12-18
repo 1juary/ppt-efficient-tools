@@ -108,7 +108,7 @@ def sample():
     box(slide,'B',18,102,164,42,'EVT1.1\nCamera module')
     rect(slide,'Keep unchanged',219,103,83,28)
     slide=deck.slides.add_slide(deck.slide_layouts[6])
-    rect(slide,'13    Guides    /    Copy A + B',20,9,280,20)
+    rect(slide,'13    Copy A + B',20,9,280,20)
     rect(slide,'A',56,61,46,25)
     box(slide,'B',56,99,90,26,'Camera  |  EVT 1.4')
     for num in (14,15):
@@ -116,24 +116,8 @@ def sample():
         rect(slide,f'{num}    Paste target    /    Keep this header',20,9,280,20)
         rect(slide,'Original',221,72,66,34)
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M14-test.pptx'
+    file = OUT/'M141-test.pptx'
     deck.save(file)
-    with ZipFile(file) as z:
-        payload={name:z.read(name) for name in z.namelist()}
-    import re
-    guides='<p:guideLst>'
-    for orient,values in [('vert',[40,160,280]),('horz',[45,135])]:
-        for mm in values:
-            guides+=f'<p:guide orient="{orient}" pos="{round(mm*576/25.4)}"/>'
-    guides+='</p:guideLst>'
-    view=payload['ppt/viewProps.xml'].decode('utf8')
-    view=re.sub(r'<p:guideLst>.*?</p:guideLst>',guides,view,flags=re.S)
-    payload['ppt/viewProps.xml']=view.replace('<p:cSldViewPr ','<p:cSldViewPr showGuides="1" ').encode('utf8')
-    with ZipFile(file,'w',ZIP_DEFLATED) as z:
-        for name,data in payload.items(): z.writestr(name,data)
-    with ZipFile(file) as z:
-        positions=[int(g.get('pos'))*25.4/576 for g in ET.fromstring(z.read('ppt/viewProps.xml')).iter() if g.tag.endswith('}guide')]
-        assert len(positions)==5 and all(abs(x-y)<.03 for x,y in zip(positions,[40,160,280,45,135]))
     slides = Presentation(file).slides
     assert len(slides)==15
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
@@ -165,7 +149,8 @@ def sample():
         assert len(slides[i].shapes)==2 and slides[i].shapes[-1].name=='Original'
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
-    for callback,n in [('JTGuide',8),('JTClipboard',3)]:
+    assert 'JTGuide' not in code and not any('Guide' in e.get('id','') for e in root.iter())
+    for callback,n in [('JTClipboard',3)]:
         keys=[b.get('id') for b in root.iter() if b.get('onAction')==callback]
         assert len(set(keys))==n and all('"'+key+'"' in code for key in keys)
     fitmenu=next(e for e in root.iter() if e.get('id')=='jtFitMenu')
