@@ -15,6 +15,8 @@ Private doc As Presentation
 Private pageId As Long, refId As Long, countSaved As Long
 Private oldFrames() As Frame, newFrames() As Frame
 Private caption As String
+Private previousIds As Collection
+Private automaticId As Long
 
 Public Sub JTLoad(ByVal ribbon As Office.IRibbonUI)
     Set ui = ribbon
@@ -34,12 +36,14 @@ Private Sub StatusText(ByVal s As String)
 End Sub
 
 Public Sub JTReset()
+    Set previousIds = Nothing
+    automaticId = 0
     Set doc = Nothing
     refId = 0
     countSaved = 0
     Erase oldFrames
     Erase newFrames
-    StatusText "未设置基准"
+    StatusText "自动：请逐张点选"
 End Sub
 
 Private Sub Require(ByVal ok As Boolean, ByVal reason As String)
@@ -70,6 +74,7 @@ Public Sub JTCheckPage()
     Set pg = CurrentSlide()
     If Not (ActivePresentation Is doc) Then GoTo lost
     If pg.SlideID <> pageId Then GoTo lost
+    If refId = 0 Then Exit Sub
     Set s = Lookup(pg, refId)
     If s Is Nothing Then
         refId = 0
@@ -102,6 +107,62 @@ Private Function SelectedPictures(ByVal pg As Slide) As ShapeRange
     End With
 End Function
 
+Private Function ContainsId(ByVal ids As Collection, ByVal key As Long) As Boolean
+    Dim v As Variant
+    If ids Is Nothing Then Exit Function
+    For Each v In ids
+        If CLng(v) = key Then
+            ContainsId = True
+            Exit Function
+        End If
+    Next
+End Function
+
+Private Sub ShowAnchor(ByVal s As Shape)
+    StatusText "自动：" & s.Name & "  " & Format(s.Width * 25.4 / 72, "0.0") & " × " & Format(s.Height * 25.4 / 72, "0.0") & " mm"
+End Sub
+
+Public Sub JTAuto(ByVal control As Office.IRibbonControl)
+    refId = 0
+    automaticId = 0
+    Set previousIds = Nothing
+    StatusText "自动：请重新逐张点选"
+End Sub
+
+Public Sub JTTrack(ByVal sel As Selection)
+    On Error GoTo ambiguous
+    Dim pg As Slide, ids As New Collection, s As Shape, added As Long, lastAdded As Shape
+    JTCheckPage
+    If refId <> 0 Then Exit Sub
+    If sel.Type <> ppSelectionShapes Then GoTo ambiguous
+    Set pg = CurrentSlide()
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    For Each s In sel.ShapeRange
+        If s.Type <> msoPicture Then GoTo ambiguous
+        ids.Add s.Id
+        If Not ContainsId(previousIds, s.Id) Then
+            added = added + 1
+            Set lastAdded = s
+        End If
+    Next
+    If ids.Count = 1 Then
+        Set lastAdded = sel.ShapeRange(1)
+    Else
+        If previousIds Is Nothing Then GoTo ambiguous
+        If added = 0 And ids.Count = previousIds.Count Then Exit Sub
+        If added <> 1 Or ids.Count <> previousIds.Count + 1 Then GoTo ambiguous
+    End If
+    Set previousIds = ids
+    automaticId = lastAdded.Id
+    ShowAnchor lastAdded
+    Exit Sub
+ambiguous:
+    automaticId = 0
+    Set previousIds = Nothing
+    StatusText "自动：请逐张点选"
+End Sub
+
 Public Sub JTReference(ByVal control As Office.IRibbonControl)
     On Error GoTo failed
     Dim pg As Slide, targets As ShapeRange
@@ -112,7 +173,7 @@ Public Sub JTReference(ByVal control As Office.IRibbonControl)
     pageId = pg.SlideID
     With targets(1)
         refId = .Id
-        StatusText .Name & "  " & Format(.Width * 25.4 / 72, "0.0") & " × " & Format(.Height * 25.4 / 72, "0.0") & " mm"
+        StatusText "手动：" & .Name & "  " & Format(.Width * 25.4 / 72, "0.0") & " × " & Format(.Height * 25.4 / 72, "0.0") & " mm"
     End With
     Exit Sub
 failed:
@@ -175,13 +236,22 @@ Public Sub JTWidth(ByVal control As Office.IRibbonControl)
     Dim items() As Shape, a() As Frame, b() As Frame, n As Long, i As Long
     JTCheckPage
     Set pg = CurrentSlide()
-    Require refId <> 0, "请先单选图片并设为基准。"
-    Set anchor = Lookup(pg, refId)
-    ValidatePicture anchor
     Set targets = SelectedPictures(pg)
+    If refId <> 0 Then
+        Set anchor = Lookup(pg, refId)
+    Else
+        Require automaticId <> 0, "无法识别最后点选的图片，请逐张点选或手动设为基准。"
+        Require targets.Count = previousIds.Count, "选区已改变，请重新点选。"
+        For Each s In targets
+            Require ContainsId(previousIds, s.Id), "选区已改变，请重新点选。"
+            If s.Id = automaticId Then Set anchor = s
+        Next
+        Require Not (anchor Is Nothing), "请重新点选基准图。"
+    End If
+    ValidatePicture anchor
     ReDim items(1 To targets.Count), a(1 To targets.Count), b(1 To targets.Count)
     For Each s In targets
-        If s.Id <> refId And Abs(s.Width - anchor.Width) > 0.001 Then
+        If s.Id <> anchor.Id And Abs(s.Width - anchor.Width) > 0.001 Then
             n = n + 1
             Set items(n) = s
             Capture s, a(n)

@@ -27,7 +27,7 @@ def sample():
                 pic.crop_left = 0.1
             slide.shapes.add_textbox(Mm(x),Mm(120),Mm(55),Mm(15)).text = f'{pic.name}  {w} x {h} mm'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M0-test.pptx'
+    file = OUT/'M01-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
     assert len(slides)==3
