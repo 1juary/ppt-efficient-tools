@@ -48,6 +48,10 @@
     <button id="jtExtendB" label="下侧" onAction="JTCommand"/>
    </menu>
   </group>
+  <group id="jtGroupTools" label="组合">
+   <button id="jtQuickGroup" label="快速组合" screentip="将选中的可组合对象编为一组，跳过表格和占位符" onAction="JTQuickGroup"/>
+   <button id="jtQuickUngroup" label="快速取消组合" screentip="只拆开选中组合的最外层，独立图片不受影响" onAction="JTQuickGroup"/>
+  </group>
   <group id="jtLayers" label="图层">
    <button id="jtPane" label="选择窗格" onAction="JTArrange"/>
    <button id="jtForward" label="上移一层" onAction="JTArrange"/>

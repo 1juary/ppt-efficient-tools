@@ -139,11 +139,28 @@ def sample():
     rect(slide,'传感器 Sensor',172,114,130,22)
     slide.shapes.add_group_shape([first,slide.shapes[-1]])
     box(slide,'Expected',18,146,284,20,'24 pt 粗体   /   18 pt 斜体   /   14 pt 常规')
+    slide=deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text='17   快速组合   /   Ctrl+A'
+    fixture(slide)
+    box(slide,'Caption',22,64,128,26,'Camera 01  /  测试样品')
+    slide=deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text='18   快速取消组合   /   每次一层'
+    def group_pair(x,tag):
+        rect(slide,tag,x,54,72,24)
+        a=slide.shapes[-1]
+        b=box(slide,tag+' text',x,84,72,24,tag+' 说明')
+        return slide.shapes.add_group_shape([a,b])
+    inner=group_pair(18,'A')
+    note=box(slide,'Outer note',18,115,72,24,'外层标注')
+    slide.shapes.add_group_shape([inner,note])
+    group_pair(116,'B')
+    stream.seek(0)
+    slide.shapes.add_picture(stream,Mm(218),Mm(60),Mm(80),Mm(40)).name='Independent picture'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M142-test.pptx'
+    file = OUT/'M143-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==16
+    assert len(slides)==18
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -175,6 +192,11 @@ def sample():
     assert [r.font.size.pt for r in runs]==[24,18,14] and runs[0].font.bold and runs[1].font.italic
     assert all(r._r.rPr.find(qn('a:ea')).get('typeface')=='宋体' for r in runs)
     assert slides[15].shapes[2].has_table and len(slides[15].shapes[3].shapes)==2
+    kinds=[o.shape_type for o in slides[16].shapes]
+    assert set(kinds)=={MSO_SHAPE_TYPE.PLACEHOLDER,MSO_SHAPE_TYPE.PICTURE,MSO_SHAPE_TYPE.TABLE,MSO_SHAPE_TYPE.AUTO_SHAPE,MSO_SHAPE_TYPE.TEXT_BOX}
+    groups=[o for o in slides[17].shapes if o.shape_type==MSO_SHAPE_TYPE.GROUP]
+    assert len(groups)==2 and groups[0].shapes[0].shape_type==MSO_SHAPE_TYPE.GROUP
+    assert slides[17].shapes[-1].shape_type==MSO_SHAPE_TYPE.PICTURE
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     assert 'JTGuide' not in code and not any('Guide' in e.get('id','') for e in root.iter())
@@ -185,6 +207,8 @@ def sample():
     fontcode=code.split('Private Function IsIconFace')[1]
     assert '.NameAscii = "Arial"' in fontcode and '.NameFarEast = "微软雅黑"' in fontcode
     assert all(k not in fontcode for k in ['.Size =','.Bold =','.Italic =','.Color =','.Text =','.AutoSize =','.WordWrap ='])
+    assert [e.get('id') for e in root.iter() if e.get('onAction')=='JTQuickGroup']==['jtQuickGroup','jtQuickUngroup']
+    assert 'eligible = (obj.Type = msoGroup' in code and 'Set parts = targets.Ungroup' in code
     fitmenu=next(e for e in root.iter() if e.get('id')=='jtFitMenu')
     assert [b.get('id') for b in fitmenu]==['jtFixed','jtGrow','jtFitBoth','jtShrink','jtWrapOn','jtWrapOff']
     assert 'f.wrapState = .WordWrap' in code and 's.TextFrame2.WordWrap = f.wrapState' in code

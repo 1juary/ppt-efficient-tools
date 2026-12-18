@@ -1289,3 +1289,78 @@ Public Sub JTAllFonts(ByVal control As Office.IRibbonControl)
 failed:
     MsgBox Err.Description & vbCrLf & "如已发生修改，请检查并按需使用 Ctrl+Z。", vbExclamation, "Juary"
 End Sub
+
+Private Function CanQuickGroup(ByVal obj As Shape) As Boolean
+    If obj.Visible <> msoTrue Then Exit Function
+    If obj.Type = msoPlaceholder Then Exit Function
+    If obj.HasTable = msoTrue Then Exit Function
+    Select Case obj.Type
+        Case msoAutoShape, msoTextBox, msoPicture, msoLinkedPicture, msoGroup, _
+             msoFreeform, msoLine, msoTextEffect, msoChart, msoSmartArt, msoGraphic, msoLinkedGraphic
+            CanQuickGroup = True
+    End Select
+End Function
+
+Public Sub JTQuickGroup(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim pg As Slide, selected As ShapeRange, obj As Shape, targets As ShapeRange
+    Dim combined As Shape, parts As ShapeRange, indices As Variant
+    Dim n As Long, skipped As Long, splitMode As Boolean, eligible As Boolean
+    Dim info As String, reason As String, i As Long, picked() As Long
+    Set pg = CurrentSlide()
+    splitMode = control.Id = "jtQuickUngroup"
+    With ActiveWindow.Selection
+        Require .Type = ppSelectionShapes, "请先在画布上选中对象。"
+        Require .HasChildShapeRange = msoFalse, "请先退出组合内部编辑，再选中外层对象。"
+        Set selected = .ShapeRange
+    End With
+    ReDim indices(1 To selected.Count)
+    ReDim picked(1 To selected.Count)
+    For Each obj In selected
+        If splitMode Then
+            eligible = (obj.Type = msoGroup And obj.Visible = msoTrue)
+        Else
+            eligible = CanQuickGroup(obj)
+        End If
+        If eligible Then
+            n = n + 1
+            indices(n) = obj.ZOrderPosition
+            picked(n) = obj.Id
+        End If
+    Next
+    skipped = selected.Count - n
+    If splitMode Then
+        Require n > 0, "选区中没有可拆开的组合，其他对象保持不变。"
+    Else
+        Require n >= 2, "至少需要两个可组合对象。表格、占位符等已跳过。"
+    End If
+    ReDim Preserve indices(1 To n)
+    For i = 1 To n
+        Require pg.Shapes(CLng(indices(i))).Id = picked(i), "选区已变化，请重新选择。"
+    Next
+    Set targets = pg.Shapes.Range(indices)
+    Require targets.Count = n, "无法确认选区，请重新选择。"
+    Application.StartNewUndoEntry
+    If splitMode Then
+        Set parts = targets.Ungroup
+        info = "已拆开 " & n & " 个组合"
+    Else
+        Set combined = targets.Group
+        info = "已组合 " & n & " 个对象"
+    End If
+    JTReset
+    On Error Resume Next
+    Err.Clear
+    If splitMode Then
+        parts.Select msoTrue
+    Else
+        combined.Select msoTrue
+    End If
+    If Err.Number <> 0 Then info = info & "，请重新点选结果"
+    If skipped > 0 Then info = info & "，跳过 " & skipped & " 个"
+    StatusText info
+    Exit Sub
+failed:
+    reason = Err.Description
+    MsgBox reason & vbCrLf & "如需撤销组合操作，请使用 Ctrl+Z。", vbInformation, "Juary"
+End Sub
