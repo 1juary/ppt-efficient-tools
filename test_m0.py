@@ -115,11 +115,35 @@ def sample():
         slide=deck.slides.add_slide(deck.slide_layouts[6])
         rect(slide,f'{num}    Paste target    /    Keep this header',20,9,280,20)
         rect(slide,'Original',221,72,66,34)
+    from pptx.oxml.xmlchemy import OxmlElement
+    from pptx.oxml.ns import qn
+    slide=deck.slides.add_slide(deck.slide_layouts[6])
+    rect(slide,'16    字体检查   /   Font check',18,10,284,20)
+    mixed=box(slide,'Mixed',18,40,284,32,'')
+    para=mixed.text_frame.paragraphs[0]
+    for value,size,bold,italic,color in [('相机 Camera  ',24,True,False,'185678'),('同步 Sync  ',18,False,True,'A23D19'),('30 FPS · 第 3 版',14,False,False,'216D64')]:
+        run=para.add_run()
+        run.text=value
+        run.font.name='Times New Roman'
+        run.font.size=Pt(size)
+        run.font.bold=bold
+        run.font.italic=italic
+        run.font.color.rgb=RGBColor.from_string(color)
+        ea=OxmlElement('a:ea')
+        ea.set('typeface','宋体')
+        run._r.get_or_add_rPr().append(ea)
+    t=slide.shapes.add_table(2,2,Mm(18),Mm(88),Mm(135),Mm(42)).table
+    for i,txt in enumerate(['参数 Item','规格 Spec','帧率 FPS','30 帧 / s']):
+        t.cell(i//2,i%2).text=txt
+    first=box(slide,'Group text',172,88,130,22,'组合内文字 Group 01')
+    rect(slide,'传感器 Sensor',172,114,130,22)
+    slide.shapes.add_group_shape([first,slide.shapes[-1]])
+    box(slide,'Expected',18,146,284,20,'24 pt 粗体   /   18 pt 斜体   /   14 pt 常规')
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M141-test.pptx'
+    file = OUT/'M142-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==15
+    assert len(slides)==16
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -147,12 +171,20 @@ def sample():
     assert [o.name for o in slides[12].shapes][1:]==['A','B']
     for i in [13,14]:
         assert len(slides[i].shapes)==2 and slides[i].shapes[-1].name=='Original'
+    runs=slides[15].shapes[1].text_frame.paragraphs[0].runs
+    assert [r.font.size.pt for r in runs]==[24,18,14] and runs[0].font.bold and runs[1].font.italic
+    assert all(r._r.rPr.find(qn('a:ea')).get('typeface')=='宋体' for r in runs)
+    assert slides[15].shapes[2].has_table and len(slides[15].shapes[3].shapes)==2
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     assert 'JTGuide' not in code and not any('Guide' in e.get('id','') for e in root.iter())
     for callback,n in [('JTClipboard',3)]:
         keys=[b.get('id') for b in root.iter() if b.get('onAction')==callback]
         assert len(set(keys))==n and all('"'+key+'"' in code for key in keys)
+    assert sum(e.get('onAction')=='JTAllFonts' for e in root.iter())==1
+    fontcode=code.split('Private Function IsIconFace')[1]
+    assert '.NameAscii = "Arial"' in fontcode and '.NameFarEast = "微软雅黑"' in fontcode
+    assert all(k not in fontcode for k in ['.Size =','.Bold =','.Italic =','.Color =','.Text =','.AutoSize =','.WordWrap ='])
     fitmenu=next(e for e in root.iter() if e.get('id')=='jtFitMenu')
     assert [b.get('id') for b in fitmenu]==['jtFixed','jtGrow','jtFitBoth','jtShrink','jtWrapOn','jtWrapOff']
     assert 'f.wrapState = .WordWrap' in code and 's.TextFrame2.WordWrap = f.wrapState' in code

@@ -1,6 +1,13 @@
 Attribute VB_Name = "JTCore"
 Option Explicit
 Private Declare PtrSafe Function GetClipboardSequenceNumber Lib "user32" () As Long
+Private Type FontReport
+    changed As Long
+    symbols As Long
+    charts As Long
+    errors As Long
+    firstError As String
+End Type
 Private copyOwner As Presentation, batchOwner As Presentation
 Private copySeq As Long, copyCount As Long
 Private pasteItems As Collection, pastePages As Collection
@@ -1168,4 +1175,117 @@ Public Sub JTClipboard(ByVal control As Office.IRibbonControl)
     Exit Sub
 failed:
     MsgBox Err.Description, vbExclamation, "Juary"
+End Sub
+
+Private Function IsIconFace(ByVal face As String) As Boolean
+    Select Case LCase$(Trim$(face))
+        Case "symbol", "wingdings", "wingdings 2", "wingdings 3", "webdings", "marlett", _
+             "segoe mdl2 assets", "segoe fluent icons", "segoe ui emoji", "segoe ui symbol", "cambria math"
+            IsIconFace = True
+        Case Else
+            IsIconFace = LCase$(face) Like "font awesome*"
+    End Select
+End Function
+
+Private Sub FontIssue(ByRef report As FontReport, ByVal whereAt As String, ByVal reason As String)
+    report.errors = report.errors + 1
+    If report.errors = 1 Then report.firstError = whereAt & " " & reason
+End Sub
+
+Private Sub SetRunFonts(ByVal piece As Object, ByRef report As FontReport, ByVal whereAt As String)
+    On Error GoTo failed
+    Dim latin As String, east As String
+    With piece.Font
+        latin = .NameAscii
+        east = .NameFarEast
+        If IsIconFace(latin) Or IsIconFace(.Name) Then
+            report.symbols = report.symbols + 1
+            Exit Sub
+        End If
+        If LCase$(latin) = "arial" And (east = "微软雅黑" Or LCase$(east) = "microsoft yahei") Then Exit Sub
+        .NameAscii = "Arial"
+        .NameFarEast = "微软雅黑"
+    End With
+    report.changed = report.changed + 1
+    Exit Sub
+failed:
+    FontIssue report, whereAt, Err.Description
+End Sub
+
+Private Sub SetRangeFonts(ByVal contents As Object, ByRef report As FontReport, ByVal whereAt As String)
+    On Error GoTo failed
+    Dim i As Long, piece As Object
+    If contents.Length = 0 Then Exit Sub
+    For i = contents.Runs.Count To 1 Step -1
+        Set piece = contents.Runs(i, 1)
+        SetRunFonts piece, report, whereAt
+    Next
+    Exit Sub
+failed:
+    FontIssue report, whereAt, Err.Description
+End Sub
+
+Private Sub FontCell(ByVal tbl As Object, ByVal r As Long, ByVal c As Long, ByRef report As FontReport, ByVal whereAt As String)
+    On Error GoTo failed
+    Dim cellObj As Shape
+    Set cellObj = tbl.Cell(r, c).Shape
+    If cellObj.TextFrame2.HasText = msoTrue Then SetRangeFonts cellObj.TextFrame2.TextRange, report, whereAt
+    Exit Sub
+failed:
+    FontIssue report, whereAt & " (" & r & "," & c & ")", Err.Description
+End Sub
+
+Private Sub FontShape(ByVal obj As Shape, ByRef report As FontReport, ByVal pageNo As Long)
+    On Error GoTo failed
+    Dim r As Long, c As Long, i As Long, child As Shape, node As Object, whereAt As String
+    whereAt = "第 " & pageNo & " 页 " & obj.Name
+    If obj.Type = msoGroup Then
+        For i = 1 To obj.GroupItems.Count
+            Set child = obj.GroupItems(i)
+            FontShape child, report, pageNo
+        Next
+    ElseIf obj.HasTable = msoTrue Then
+        For r = 1 To obj.Table.Rows.Count
+            For c = 1 To obj.Table.Columns.Count
+                FontCell obj.Table, r, c, report, whereAt
+            Next
+        Next
+    ElseIf obj.HasSmartArt = msoTrue Then
+        For Each node In obj.SmartArt.AllNodes
+            SetRangeFonts node.TextFrame2.TextRange, report, whereAt
+        Next
+    ElseIf obj.HasChart = msoTrue Then
+        report.charts = report.charts + 1
+    ElseIf obj.HasTextFrame = msoTrue Then
+        If obj.TextFrame2.HasText = msoTrue Then SetRangeFonts obj.TextFrame2.TextRange, report, whereAt
+    End If
+    Exit Sub
+failed:
+    FontIssue report, whereAt, Err.Description
+End Sub
+
+Public Sub JTAllFonts(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim pres As Presentation, pg As Slide, obj As Shape, report As FontReport, msg As String
+    Require Application.Windows.Count > 0, "请先打开文稿。"
+    Set pres = ActivePresentation
+    Require pres.ReadOnly = msoFalse, "文稿为只读。"
+    msg = pres.Name & "  ·  共 " & pres.Slides.Count & " 页（含隐藏页）" & vbCrLf & _
+        "中文使用微软雅黑，英文和数字使用 Arial。保留字号和样式，换行可能变化。" & vbCrLf & _
+        "不处理母版、备注、图表内部或图片中的文字。继续吗？"
+    If MsgBox(msg, vbOKCancel + vbDefaultButton2, "统一全文字体") <> vbOK Then Exit Sub
+    Application.StartNewUndoEntry
+    For Each pg In pres.Slides
+        For Each obj In pg.Shapes
+            FontShape obj, report, pg.SlideIndex
+        Next
+    Next
+    msg = "已遍历 " & pres.Slides.Count & " 页，更新 " & report.changed & " 个文字片段。"
+    If report.symbols > 0 Then msg = msg & vbCrLf & "保留符号字体片段 " & report.symbols & " 个。"
+    If report.charts > 0 Then msg = msg & vbCrLf & "跳过图表 " & report.charts & " 个。"
+    If report.errors > 0 Then msg = msg & vbCrLf & "异常 " & report.errors & " 处，首处：" & report.firstError
+    MsgBox msg & vbCrLf & "请检查换行和溢出。需要撤销时请立即按 Ctrl+Z。", vbInformation, "Juary"
+    Exit Sub
+failed:
+    MsgBox Err.Description & vbCrLf & "如已发生修改，请检查并按需使用 Ctrl+Z。", vbExclamation, "Juary"
 End Sub

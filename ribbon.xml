@@ -61,6 +61,9 @@
    <button id="jtResetAngle" label="角度归零" onAction="JTArrange"/>
    <button id="jtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
   </group>
+  <group id="jtFontGroup" label="全文">
+   <button id="jtAllFonts" label="统一全文字体" screentip="全部幻灯片：中文微软雅黑，英文和数字 Arial，保留字号和强调样式" onAction="JTAllFonts"/>
+  </group>
   <group id="jtBoxes" label="文本框">
    <button id="jtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>
    <menu id="jtFitMenu" label="自动调整">

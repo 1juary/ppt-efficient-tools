@@ -1,16 +1,16 @@
-# ppt-efficient-tools · M1.4.1 试用版
+# ppt-efficient-tools · M1.4.2 试用版
 
-Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M141 尚待 VBA 编译和实机验收。仅在副本上测试。
+Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M142 尚待 VBA 编译和实机验收。仅在副本上测试。
 
-## 从 M14 升级
+## 从 M141 升级
 
 已生成安装包时只做第 1、5 步。第 2 至 4 步供手动构建使用。有本机 M1 母稿 build/source-M1.pptm 时，也可安装 olefile、pywin32 后运行 python build.py --prepare 和 python build_offline.py。离线打包复用原有事件类，校验内容不一致时停止。
 
-1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M14。保留旧 PPAM 以便回退。
+1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M141。保留旧 PPAM 以便回退。
 2. 如从 GitHub 新下载源码，请在项目目录运行 python build.py --prepare。本机已生成 build 下的 GBK 文件。新建空白演示文稿，Alt+F11，Ctrl+M 依次导入 build/JTEvents.cls、build/JTCore.bas。不要导入根目录 UTF-8 文件。
-3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M141.pptm，关闭这份文稿。不要复用旧母稿。
-4. 在项目目录执行 python build.py build/source-M141.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
-5. 在上述加载项窗口添加 build/ppt-efficient-tools-M141.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M141，重新勾选 M14。
+3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M142.pptm，关闭这份文稿。不要复用旧母稿。
+4. 在项目目录执行 python build.py build/source-M142.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
+5. 在上述加载项窗口添加 build/ppt-efficient-tools-M142.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M142，重新勾选 M141。
 
 ## 操作
 
@@ -20,7 +20,7 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M141 �
 
 ## 实测清单
 
-安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M141-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
+安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M142-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
 
 | 页 | 操作 | 预期 |
 | --- | --- | --- |
@@ -87,3 +87,10 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M141 �
 
 1. 在第 13 页单独选中 A 和 B，点「原位复制」。按 Ctrl 选中左侧第 14 和 15 页，再点「原位粘贴」。应新增 4 个可编辑副本，A 和 B 的左上角分别约为 (56,61) 和 (56,99) mm。两页原有标题和 Original 矩形保留。
 2. 点「撤回原位粘贴」应仅删除这 4 个副本。另测原位复制后复制其他内容，粘贴应提示剪贴板变化且不添加对象。
+
+
+## M1.4.2 统一全文字体
+
+在 Juary → 全文 → 统一全文字体中核对文件名、页数并确认。与文本框组的选区工具独立，无需全选。遍历当前文稿所有幻灯片（含隐藏页），处理可编辑的文本框、占位符、形状文字、嵌套组合、表格及 SmartArt 节点。分别写入东亚字体微软雅黑、ASCII 字体 Arial（含数字），不改字号、粗斜体、颜色、段落和换行设置。东亚字体槽也影响日文等东亚文字。常见符号字体保留，图片、图表内部、嵌入文件、备注与母版不在本次范围。异常会汇总提示，部分内容可能已经修改。
+
+在副本上测试。第 16 页首行原为宋体和 Times New Roman，确认转换后 24 磅粗体、18 磅斜体、14 磅常规与各自颜色不变。检查表格及组合内容，并抽查其他页。换字体可能触发原有的自动调整、换行或溢出。需要回退请立即用 PowerPoint 原生 Ctrl+Z，检查结果后再保存。该命令不使用插件的几何恢复按钮，不自动保存。
