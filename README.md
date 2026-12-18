@@ -1,16 +1,16 @@
-# ppt-efficient-tools · M1.4.3 试用版
+# ppt-efficient-tools · M1.4.4 图标版
 
-Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M143 尚待 VBA 编译和实机验收。仅在副本上测试。
+Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M144 尚待 VBA 编译和实机验收。仅在副本上测试。
 
-## 从 M142 升级
+## 从 M143 升级
 
-已生成安装包时只做第 1、5 步。第 2 至 4 步供手动构建使用。有本机 M1 母稿 build/source-M1.pptm 时，也可安装 olefile、pywin32 后运行 python build.py --prepare 和 python build_offline.py。离线打包复用原有事件类，校验内容不一致时停止。
+已生成安装包时只做第 1、5 步。第 2 至 4 步供手动构建使用。有本机 M1 母稿 build/source-M1.pptm 时，也可安装 olefile、pywin32、Pillow 后运行 python build.py --prepare 和 python build_offline.py。离线打包复用原有事件类，校验内容不一致时停止。
 
-1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M142。保留旧 PPAM 以便回退。
+1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M143。保留旧 PPAM 以便回退。
 2. 如从 GitHub 新下载源码，请在项目目录运行 python build.py --prepare。本机已生成 build 下的 GBK 文件。新建空白演示文稿，Alt+F11，Ctrl+M 依次导入 build/JTEvents.cls、build/JTCore.bas。不要导入根目录 UTF-8 文件。
-3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M143.pptm，关闭这份文稿。不要复用旧母稿。
-4. 在项目目录执行 python build.py build/source-M143.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
-5. 在上述加载项窗口添加 build/ppt-efficient-tools-M143.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M143，重新勾选 M142。
+3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M144.pptm，关闭这份文稿。不要复用旧母稿。
+4. 在项目目录执行 python build.py build/source-M144.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
+5. 在上述加载项窗口添加 build/ppt-efficient-tools-M144.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M144，重新勾选 M143。
 
 ## 操作
 
@@ -20,7 +20,7 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M143 �
 
 ## 实测清单
 
-安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M143-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
+安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M144-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
 
 | 页 | 操作 | 预期 |
 | --- | --- | --- |
@@ -102,3 +102,8 @@ Juary → 组合。快速组合将至少两个可用对象编为一组，保留�
 
 - 第 17 页全选后快速组合，图片、文本框、矩形应合为一组，表格和标题占位符仍独立。
 - 第 18 页全选后快速取消组合，外层 A 和 B 拆开，内层 A 保留，右侧图片仍独立。再次选择 A 可以继续拆分。
+
+
+## M1.4.4 功能区图标
+
+保留原生顶部功能区和所有命令。按钮与菜单文字前加入 16 × 16 透明图标，两个动态状态行保持纯文字。统一全文字体与恢复上次操作共用常用列。图标由 ribbon_icons.py 使用 Pillow 在构建时绘制，随 PPAM 内嵌，无需联网或安装额外字体。验收时检查不同显示缩放下的折叠、深色主题对比度和下拉菜单显示。

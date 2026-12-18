@@ -82,11 +82,19 @@ def create(binpath):
 with tempfile.TemporaryDirectory(dir=OUT) as tmp:
  path=Path(tmp)/'project.bin'
  create(path)
+ previous=OUT/'ppt-efficient-tools-M143.ppam'
+ if previous.exists():
+  with zipfile.ZipFile(previous) as prior:
+   prior_data=prior.read('ppt/vbaProject.bin')
+  earlier=olefile.OleFileIO(io.BytesIO(prior_data))
+  current=olefile.OleFileIO(io.BytesIO(path.read_bytes()))
+  if earlier.listdir()==current.listdir() and all(earlier.openstream(n).read()==current.openstream(n).read() for n in current.listdir()):
+   path.write_bytes(prior_data)
  seed=Path(tmp)/'seed.pptm'
  with zipfile.ZipFile(src) as z,zipfile.ZipFile(seed,'w',zipfile.ZIP_DEFLATED) as w:
   for n in z.namelist():w.writestr(n,path.read_bytes() if n=='ppt/vbaProject.bin' else z.read(n))
  for ext in ['.ppam','.pptm']:
-  dst=OUT/('ppt-efficient-tools-M143'+ext)
+  dst=OUT/('ppt-efficient-tools-M144'+ext)
   package(seed,dst)
   with zipfile.ZipFile(dst) as z:
    project=olefile.OleFileIO(io.BytesIO(z.read('ppt/vbaProject.bin')))

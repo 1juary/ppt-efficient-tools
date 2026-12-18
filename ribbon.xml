@@ -1,98 +1,96 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="JTLoad">
  <ribbon><tabs><tab id="jtTab" label="Juary">
   <group id="jtGroup0" label="基准">
-   <button id="jtRef" label="设为基准" onAction="JTReference"/>
-   <button id="jtAuto" label="恢复自动基准" onAction="JTAuto"/>
+   <button id="jtRef" image="icojtRef" label="设为基准" onAction="JTReference"/>
+   <button id="jtAuto" image="icojtAuto" label="自动基准" onAction="JTAuto"/>
    <labelControl id="jtStatus" getLabel="JTStatus"/>
   </group>
   <group id="jtGroup1" label="尺寸">
-   <button id="jtWidth" label="等宽" onAction="JTCommand"/>
-   <button id="jtHeight" label="等高" onAction="JTCommand"/>
-   <button id="jtSize" label="等尺寸" onAction="JTCommand"/>
+   <button id="jtWidth" image="icojtWidth" label="等宽" onAction="JTCommand"/>
+   <button id="jtHeight" image="icojtHeight" label="等高" onAction="JTCommand"/>
+   <button id="jtSize" image="icojtSize" label="等尺寸" onAction="JTCommand"/>
   </group>
   <group id="jtGroup2" label="对齐">
-   <button id="jtL" label="左对齐" onAction="JTCommand"/>
-   <button id="jtCX" label="水平居中" onAction="JTCommand"/>
-   <button id="jtR" label="右对齐" onAction="JTCommand"/>
-   <button id="jtT" label="顶对齐" onAction="JTCommand"/>
-   <button id="jtCY" label="垂直居中" onAction="JTCommand"/>
-   <button id="jtB" label="底对齐" onAction="JTCommand"/>
+   <button id="jtL" image="icojtL" label="左对齐" onAction="JTCommand"/>
+   <button id="jtCX" image="icojtCX" label="水平居中" onAction="JTCommand"/>
+   <button id="jtR" image="icojtR" label="右对齐" onAction="JTCommand"/>
+   <button id="jtT" image="icojtT" label="顶对齐" onAction="JTCommand"/>
+   <button id="jtCY" image="icojtCY" label="垂直居中" onAction="JTCommand"/>
+   <button id="jtB" image="icojtB" label="底对齐" onAction="JTCommand"/>
   </group>
   <group id="jtGroup3" label="分布">
-   <button id="jtDX" label="水平等间距" onAction="JTCommand"/>
-   <button id="jtDY" label="垂直等间距" onAction="JTCommand"/>
-   <button id="jtSwap" label="交换位置" onAction="JTCommand"/>
+   <button id="jtDX" image="icojtDX" label="水平等间距" onAction="JTCommand"/>
+   <button id="jtDY" image="icojtDY" label="垂直等间距" onAction="JTCommand"/>
+   <button id="jtSwap" image="icojtSwap" label="交换位置" onAction="JTCommand"/>
   </group>
   <group id="jtGroup4" label="跨页位置">
-   <button id="jtCopy" label="复制位置" onAction="JTCommand"/>
-   <button id="jtPaste" label="粘贴位置" onAction="JTCommand"/>
+   <button id="jtCopy" image="icojtCopy" label="复制位置" onAction="JTCommand"/>
+   <button id="jtPaste" image="icojtPaste" label="粘贴位置" onAction="JTCommand"/>
    <labelControl id="jtPos" getLabel="JTPositionLabel"/>
   </group>
   <group id="jtEdges" label="边缘布局">
-   <menu id="jtMenuSnap" label="吸附到基准">
-    <button id="jtSnapL" label="左侧" onAction="JTCommand"/>
-    <button id="jtSnapR" label="右侧" onAction="JTCommand"/>
-    <button id="jtSnapT" label="上侧" onAction="JTCommand"/>
-    <button id="jtSnapB" label="下侧" onAction="JTCommand"/>
+   <menu id="jtMenuSnap" image="icojtMenuSnap" label="吸附到基准">
+    <button id="jtSnapL" image="icojtSnapL" label="左侧" onAction="JTCommand"/>
+    <button id="jtSnapR" image="icojtSnapR" label="右侧" onAction="JTCommand"/>
+    <button id="jtSnapT" image="icojtSnapT" label="上侧" onAction="JTCommand"/>
+    <button id="jtSnapB" image="icojtSnapB" label="下侧" onAction="JTCommand"/>
    </menu>
-   <menu id="jtMenuFirst" label="吸附到首选">
-    <button id="jtFirstL" label="左侧" onAction="JTCommand"/>
-    <button id="jtFirstR" label="右侧" onAction="JTCommand"/>
-    <button id="jtFirstT" label="上侧" onAction="JTCommand"/>
-    <button id="jtFirstB" label="下侧" onAction="JTCommand"/>
+   <menu id="jtMenuFirst" image="icojtMenuFirst" label="吸附到首选">
+    <button id="jtFirstL" image="icojtFirstL" label="左侧" onAction="JTCommand"/>
+    <button id="jtFirstR" image="icojtFirstR" label="右侧" onAction="JTCommand"/>
+    <button id="jtFirstT" image="icojtFirstT" label="上侧" onAction="JTCommand"/>
+    <button id="jtFirstB" image="icojtFirstB" label="下侧" onAction="JTCommand"/>
    </menu>
-   <menu id="jtMenuExtend" label="延伸到基准">
-    <button id="jtExtendL" label="左侧" onAction="JTCommand"/>
-    <button id="jtExtendR" label="右侧" onAction="JTCommand"/>
-    <button id="jtExtendT" label="上侧" onAction="JTCommand"/>
-    <button id="jtExtendB" label="下侧" onAction="JTCommand"/>
+   <menu id="jtMenuExtend" image="icojtMenuExtend" label="延伸到基准">
+    <button id="jtExtendL" image="icojtExtendL" label="左侧" onAction="JTCommand"/>
+    <button id="jtExtendR" image="icojtExtendR" label="右侧" onAction="JTCommand"/>
+    <button id="jtExtendT" image="icojtExtendT" label="上侧" onAction="JTCommand"/>
+    <button id="jtExtendB" image="icojtExtendB" label="下侧" onAction="JTCommand"/>
    </menu>
   </group>
   <group id="jtGroupTools" label="组合">
-   <button id="jtQuickGroup" label="快速组合" screentip="将选中的可组合对象编为一组，跳过表格和占位符" onAction="JTQuickGroup"/>
-   <button id="jtQuickUngroup" label="快速取消组合" screentip="只拆开选中组合的最外层，独立图片不受影响" onAction="JTQuickGroup"/>
+   <button id="jtQuickGroup" image="icojtQuickGroup" label="组合" screentip="将选中的可组合对象编为一组，跳过表格和占位符" onAction="JTQuickGroup"/>
+   <button id="jtQuickUngroup" image="icojtQuickUngroup" label="取消组合" screentip="只拆开选中组合的最外层，独立图片不受影响" onAction="JTQuickGroup"/>
   </group>
   <group id="jtLayers" label="图层">
-   <button id="jtPane" label="选择窗格" onAction="JTArrange"/>
-   <button id="jtForward" label="上移一层" onAction="JTArrange"/>
-   <button id="jtBackward" label="下移一层" onAction="JTArrange"/>
-   <button id="jtFront" label="置于顶层" onAction="JTArrange"/>
-   <button id="jtBack" label="置于底层" onAction="JTArrange"/>
+   <button id="jtPane" image="icojtPane" label="选择窗格" onAction="JTArrange"/>
+   <button id="jtForward" image="icojtForward" label="上移一层" onAction="JTArrange"/>
+   <button id="jtBackward" image="icojtBackward" label="下移一层" onAction="JTArrange"/>
+   <button id="jtFront" image="icojtFront" label="置顶" onAction="JTArrange"/>
+   <button id="jtBack" image="icojtBack" label="置底" onAction="JTArrange"/>
   </group>
   <group id="jtRotate" label="旋转">
-   <button id="jtLeft90" label="左转 90°" onAction="JTArrange"/>
-   <button id="jtRight90" label="右转 90°" onAction="JTArrange"/>
-   <button id="jtResetAngle" label="角度归零" onAction="JTArrange"/>
-   <button id="jtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
-  </group>
-  <group id="jtFontGroup" label="全文">
-   <button id="jtAllFonts" label="统一全文字体" screentip="全部幻灯片：中文微软雅黑，英文和数字 Arial，保留字号和强调样式" onAction="JTAllFonts"/>
+   <button id="jtLeft90" image="icojtLeft90" label="左转 90°" onAction="JTArrange"/>
+   <button id="jtRight90" image="icojtRight90" label="右转 90°" onAction="JTArrange"/>
+   <button id="jtResetAngle" image="icojtResetAngle" label="角度归零" onAction="JTArrange"/>
+   <button id="jtAngle" image="icojtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
   </group>
   <group id="jtBoxes" label="文本框">
-   <button id="jtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>
-   <menu id="jtFitMenu" label="自动调整">
-    <button id="jtFixed" label="关闭自动调整" screentip="保留换行设置，可手动改变框大小" onAction="JTText"/>
-    <button id="jtGrow" label="自适应高度" screentip="开启自动换行，按现有宽度调整高度" onAction="JTText"/>
-    <button id="jtFitBoth" label="自适应宽高" screentip="关闭自动换行，保留手动换行和内边距" onAction="JTText"/>
-    <button id="jtShrink" label="溢出时缩小文字" onAction="JTText"/>
-    <button id="jtWrapOn" label="开启自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
-    <button id="jtWrapOff" label="关闭自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
+   <button id="jtOnlyText" image="icojtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>
+   <menu id="jtFitMenu" image="icojtFitMenu" label="自动调整">
+    <button id="jtFixed" image="icojtFixed" label="关闭自动调整" screentip="保留换行设置，可手动改变框大小" onAction="JTText"/>
+    <button id="jtGrow" image="icojtGrow" label="自适应高度" screentip="开启自动换行，按现有宽度调整高度" onAction="JTText"/>
+    <button id="jtFitBoth" image="icojtFitBoth" label="自适应宽高" screentip="关闭自动换行，保留手动换行和内边距" onAction="JTText"/>
+    <button id="jtShrink" image="icojtShrink" label="溢出时缩小文字" onAction="JTText"/>
+    <button id="jtWrapOn" image="icojtWrapOn" label="开启自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
+    <button id="jtWrapOff" image="icojtWrapOff" label="关闭自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
    </menu>
-   <menu id="jtMarginMenu" label="内边距">
-    <button id="jtZero" label="四边清零" onAction="JTText"/>
-    <button id="jtDefault" label="常规边距" screentip="左右 2.54 mm，上下 1.27 mm" onAction="JTText"/>
-    <button id="jtMargins" label="自定义边距 (mm)" onAction="JTText"/>
+   <menu id="jtMarginMenu" image="icojtMarginMenu" label="内边距">
+    <button id="jtZero" image="icojtZero" label="四边清零" onAction="JTText"/>
+    <button id="jtDefault" image="icojtDefault" label="常规边距" screentip="左右 2.54 mm，上下 1.27 mm" onAction="JTText"/>
+    <button id="jtMargins" image="icojtMargins" label="自定义边距 (mm)" onAction="JTText"/>
    </menu>
-   <button id="jtSplit" label="按段拆分" onAction="JTText"/>
-   <button id="jtMerge" label="合并文本框" onAction="JTText"/>
+   <button id="jtSplit" image="icojtSplit" label="按段拆分" onAction="JTText"/>
+   <button id="jtMerge" image="icojtMerge" label="合并文本框" onAction="JTText"/>
   </group>
   <group id="jtOriginalGroup" label="原位副本">
-   <button id="jtCloneCopy" label="原位复制" screentip="复制实际对象，使用系统剪贴板" onAction="JTClipboard"/>
-   <button id="jtClonePaste" label="原位粘贴" screentip="在缩略图中多选页面即可批量粘贴" onAction="JTClipboard"/>
-   <button id="jtCloneUndo" label="撤回原位粘贴" onAction="JTClipboard"/>
+   <button id="jtCloneCopy" image="icojtCloneCopy" label="原位复制" screentip="复制实际对象，使用系统剪贴板" onAction="JTClipboard"/>
+   <button id="jtClonePaste" image="icojtClonePaste" label="原位粘贴" screentip="在缩略图中多选页面即可批量粘贴" onAction="JTClipboard"/>
+   <button id="jtCloneUndo" image="icojtCloneUndo" label="撤回粘贴" onAction="JTClipboard"/>
   </group>
-  <group id="jtGroup5" label="恢复">
-   <button id="jtUndo" label="恢复上次操作" onAction="JTRestore"/>
+  <group id="jtGroup5" label="常用">
+   <button id="jtAllFonts" image="icojtAllFonts" label="统一全文字体" screentip="全部幻灯片：中文微软雅黑，英文和数字 Arial，保留字号和强调样式" onAction="JTAllFonts"/>
+   <button id="jtUndo" image="icojtUndo" label="恢复上次操作" onAction="JTRestore"/>
   </group>
  </tab></tabs></ribbon>
 </customUI>

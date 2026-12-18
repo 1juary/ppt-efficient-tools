@@ -157,7 +157,7 @@ def sample():
     stream.seek(0)
     slide.shapes.add_picture(stream,Mm(218),Mm(60),Mm(80),Mm(40)).name='Independent picture'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M143-test.pptx'
+    file = OUT/'M144-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
     assert len(slides)==18
@@ -234,6 +234,13 @@ def test_package():
             with ZipFile(dst) as z:
                 assert ET.fromstring(z.read('_rels/.rels'))[0].get('Type')==UI
                 assert (b'addin.' in z.read('[Content_Types].xml')) == (ext=='.ppam')
+                links=ET.fromstring(z.read('customUI/_rels/customUI.xml.rels'))
+                image_map={r.get('Id'):r.get('Target') for r in links}
+                controls=[e for e in ET.fromstring(z.read(RIBBON)).iter() if e.tag.endswith(('}button','}menu'))]
+                assert len(controls)==len(image_map)==61
+                for control in controls:
+                    icon=Image.open(BytesIO(z.read('customUI/'+image_map[control.get('image')])))
+                    assert icon.size==(16,16) and icon.mode=='RGBA' and icon.getbbox()
                 code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
                 for el in ET.fromstring(z.read(RIBBON)).iter():
                     for key in ('onLoad','onAction','getLabel'):
@@ -243,5 +250,6 @@ if __name__=='__main__':
     sample()
     test_package()
     print('PASS: sample, package, callback names')
+
 
 

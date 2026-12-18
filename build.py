@@ -11,7 +11,13 @@ RIBBON = 'customUI/customUI.xml'
 
 def package(src, dst):
     ribbon = (ROOT / 'ribbon.xml').read_bytes()
-    ET.fromstring(ribbon)
+    from ribbon_icons import glyph
+    root = ET.fromstring(ribbon)
+    images = {e.get('image'):glyph(e.get('id')) for e in root.iter() if e.get('image')}
+    image_rels = ET.Element('Relationships',xmlns=REL)
+    for rid in images:
+        ET.SubElement(image_rels,'Relationship',Id=rid,Target='icons/'+rid+'.png',
+                      Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/image')
     with ZipFile(src) as z:
         if 'ppt/vbaProject.bin' not in z.namelist():
             raise ValueError('Missing VBA project')
@@ -27,12 +33,17 @@ def package(src, dst):
             main.set('ContentType','application/vnd.ms-powerpoint.addin.macroEnabled.main+xml')
         ET.SubElement(types, '{%s}Override' % types.tag[1:].split('}')[0],
                       PartName='/'+RIBBON, ContentType='application/xml')
+        if not any(e.get('Extension','').lower()=='png' for e in types):
+            types.insert(0, ET.Element('{%s}Default'%types.tag[1:].split('}')[0],Extension='png',ContentType='image/png'))
         changes = {'_rels/.rels':rel,'[Content_Types].xml':types}
         with ZipFile(dst,'w',ZIP_DEFLATED) as out:
             for name in z.namelist():
                 out.writestr(name, ET.tostring(changes[name], encoding='utf-8', xml_declaration=True)
                              if name in changes else z.read(name))
             out.writestr(RIBBON, ribbon)
+            out.writestr('customUI/_rels/customUI.xml.rels',ET.tostring(image_rels,encoding='utf-8',xml_declaration=True))
+            for rid,data in images.items():
+                out.writestr('customUI/icons/'+rid+'.png',data)
         with ZipFile(dst) as check:
             assert check.testzip() is None
             assert check.read('ppt/vbaProject.bin') == z.read('ppt/vbaProject.bin')
@@ -42,14 +53,14 @@ if __name__ == '__main__':
     for name in ('JTCore.bas','JTEvents.cls'):
         source = (ROOT/name).read_text(encoding='utf-8-sig')
         (OUT/name).write_text(source, encoding='gbk')
-    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M143.pptm'
+    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M144.pptm'
     if sys.argv[1:] == ['--prepare']:
         sys.exit(0)
-    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm'):
-        sys.exit('Old M0 source. Import updated modules into source-M143.pptm.')
+    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm','source-m143.pptm'):
+        sys.exit('Old M0 source. Import updated modules into source-M144.pptm.')
     if len(sys.argv) == 1:
         from win32com.client import Dispatch
-        if src.exists(): raise FileExistsError("Move build/source-M143.pptm before rebuilding, or specify it explicitly")
+        if src.exists(): raise FileExistsError("Move build/source-M144.pptm before rebuilding, or specify it explicitly")
         app = Dispatch('PowerPoint.Application')
         deck = app.Presentations.Add(False)
         try:
@@ -60,6 +71,6 @@ if __name__ == '__main__':
             deck.Saved = True
             deck.Close()
     for ext in ('.pptm','.ppam'):
-        package(src, OUT/('ppt-efficient-tools-M143'+ext))
+        package(src, OUT/('ppt-efficient-tools-M144'+ext))
     print('Built in', OUT)
 
