@@ -1,5 +1,9 @@
 Attribute VB_Name = "JTCore"
 Option Explicit
+Private Declare PtrSafe Function GetClipboardSequenceNumber Lib "user32" () As Long
+Private copyOwner As Presentation, batchOwner As Presentation
+Private copySeq As Long, copyCount As Long
+Private pasteItems As Collection, pastePages As Collection
 Private Type Frame
     sid As Long
     x As Single
@@ -24,6 +28,7 @@ Private Type Frame
     ct As Single
     cb As Single
 End Type
+Private copyFrames() As Frame, pasteFrames() As Frame
 Private ui As Office.IRibbonUI
 Private eventsSink As JTEvents
 Private doc As Presentation
@@ -41,6 +46,12 @@ Private previousIds As Collection
 Private automaticId As Long
 
 Public Sub JTClose(ByVal pres As Presentation)
+    If pres Is copyOwner Then
+        Set copyOwner = Nothing
+        Erase copyFrames
+        copyCount = 0
+    End If
+    If pres Is batchOwner Then ClearPasteBatch
     If pres Is clipDoc Then Set clipDoc = Nothing
     If pres Is doc Then JTReset
 End Sub
@@ -1010,4 +1021,283 @@ failed:
     textBusy = False
     On Error GoTo 0
     Err.Raise vbObjectError + 511, "Juary", reason
+End Sub
+
+Private Sub AddGuides(ByVal lines As Object, ByVal axis As Long, ByVal extent As Double, ByRef coords() As Double, ByRef n As Long, ByRef repeated As Boolean)
+    Dim g As Object, i As Long, p As Double
+    For Each g In lines
+        If g.Orientation = axis Then
+            p = g.Position
+            If p >= 0 And p <= extent Then
+                For i = 1 To n
+                    If Abs(coords(i) - p) < 0.01 Then
+                        repeated = True
+                        GoTo nextGuide
+                    End If
+                Next
+                n = n + 1
+                ReDim Preserve coords(1 To n)
+                i = n
+                Do While i > 1
+                    If coords(i - 1) < p Then Exit Do
+                    coords(i) = coords(i - 1)
+                    i = i - 1
+                Loop
+                coords(i) = p
+            End If
+        End If
+nextGuide:
+    Next
+End Sub
+
+Private Function GuideChoice(ByVal pg As Slide, ByVal axis As Long, ByVal pair As Boolean, ByRef lo As Double, ByRef hi As Double) As Boolean
+    Dim coords() As Double, extent As Double, n As Long, repeated As Boolean
+    Dim i As Long, k As Long, prompt As String, answer As String, countOptions As Long
+    Dim masterObj As Object, masterLines As Object, axisName As String
+    If axis = ppVerticalGuide Then
+        extent = doc.PageSetup.SlideWidth
+        axisName = "竖向参考线（距左边）"
+    Else
+        extent = doc.PageSetup.SlideHeight
+        axisName = "横向参考线（距顶边）"
+    End If
+    AddGuides doc.Guides, axis, extent, coords, n, repeated
+    AddGuides pg.CustomLayout.Guides, axis, extent, coords, n, repeated
+    Set masterObj = pg.Master
+    On Error Resume Next
+    Set masterLines = masterObj.Guides
+    On Error GoTo 0
+    If Not (masterLines Is Nothing) Then AddGuides masterLines, axis, extent, coords, n, repeated
+    countOptions = n
+    If pair Then countOptions = n - 1
+    Require countOptions > 0, axisName & "数量不足，请在视图中添加参考线。重合线只计一次。"
+    k = 1
+    If countOptions > 1 Or repeated Then
+        prompt = axisName & "，单位 mm。请输入" & IIf(pair, "区间", "参考线") & "编号。" & vbCrLf
+        If repeated Then prompt = prompt & "已合并重合参考线。" & vbCrLf
+        For i = 1 To countOptions
+            prompt = prompt & i & ".  " & Format(coords(i) * 25.4 / 72, "0.0")
+            If pair Then prompt = prompt & " - " & Format(coords(i + 1) * 25.4 / 72, "0.0")
+            prompt = prompt & vbCrLf
+            If Len(prompt) > 850 Then Exit For
+        Next
+        answer = Trim$(InputBox(prompt, "参考线布局", "1"))
+        If answer = "" Then Exit Function
+        Require Not (answer Like "*[!0-9]*"), "请输入有效编号。"
+        k = CLng(answer)
+        Require k >= 1 And k <= countOptions, "编号超出范围。"
+    End If
+    lo = coords(k)
+    If pair Then hi = coords(k + 1)
+    GuideChoice = True
+End Function
+
+Public Sub JTGuide(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim pg As Slide, targets As ShapeRange, items() As Shape, obj As Shape
+    Dim a() As Frame, b() As Frame, op As String, axis As Long, pair As Boolean
+    Dim lo As Double, hi As Double, n As Long, i As Long
+    JTCheckPage
+    Set pg = CurrentSlide()
+    Set targets = SelectedObjects(pg)
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    op = control.Id
+    Select Case op
+        Case "jtGL", "jtGCX", "jtGR", "jtGW": axis = ppVerticalGuide
+        Case "jtGT", "jtGCY", "jtGB", "jtGH": axis = ppHorizontalGuide
+        Case Else: Exit Sub
+    End Select
+    pair = (op = "jtGW" Or op = "jtGH")
+    If Not GuideChoice(pg, axis, pair, lo, hi) Then Exit Sub
+    ReDim items(1 To targets.Count), a(1 To targets.Count), b(1 To targets.Count)
+    For Each obj In targets
+        Require obj.Id <> refId, "请先解除手动基准。"
+        i = n + 1
+        Capture obj, a(i)
+        Capture obj, b(i)
+        If pair And obj.Type <> msoPicture Then Require obj.TextFrame2.AutoSize = msoAutoSizeNone, "请先关闭文本框自动调整。"
+        With b(i)
+            Select Case op
+                Case "jtGL": .x = lo
+                Case "jtGR": .x = lo - .w
+                Case "jtGCX": .x = lo - .w / 2
+                Case "jtGT": .y = lo
+                Case "jtGB": .y = lo - .h
+                Case "jtGCY": .y = lo - .h / 2
+                Case "jtGW"
+                    .x = lo: .w = hi - lo
+                    If obj.Type = msoPicture Then .h = CDbl(.w) * a(i).h / a(i).w
+                Case "jtGH"
+                    .y = lo: .h = hi - lo
+                    If obj.Type = msoPicture Then .w = CDbl(.h) * a(i).w / a(i).h
+            End Select
+            Require .x >= -0.001 And .y >= -0.001 And .x + .w <= doc.PageSetup.SlideWidth + 0.001 And _
+                .y + .h <= doc.PageSetup.SlideHeight + 0.001, .title & " 将越界，整批取消。"
+        End With
+        If Not Matches(obj, b(i)) Then
+            n = i
+            Set items(n) = obj
+        End If
+    Next
+    Require n > 0, "对象已在目标位置。"
+    ExecuteBatch items, a, b, n
+    ReDim oldFrames(1 To n), newFrames(1 To n)
+    For i = 1 To n
+        oldFrames(i) = a(i)
+        newFrames(i) = b(i)
+    Next
+    ClearTextCopies
+    layerOrder = ""
+    countSaved = n
+    Exit Sub
+failed:
+    MsgBox Err.Description, vbInformation, "Juary"
+End Sub
+
+Private Sub ClearPasteBatch()
+    Set pasteItems = Nothing
+    Set pastePages = Nothing
+    Set batchOwner = Nothing
+    Erase pasteFrames
+End Sub
+
+Private Sub RememberObjects()
+    Dim pg As Slide, targets As ShapeRange, obj As Shape, i As Long, j As Long
+    Set pg = CurrentSlide()
+    Set targets = SelectedObjects(pg, True)
+    Set copyOwner = Nothing
+    copyCount = targets.Count
+    ReDim copyFrames(1 To copyCount)
+    For Each obj In targets
+        i = i + 1
+        j = i
+        Do While j > 1
+            If copyFrames(j - 1).depth < obj.ZOrderPosition Then Exit Do
+            copyFrames(j) = copyFrames(j - 1)
+            j = j - 1
+        Loop
+        Capture obj, copyFrames(j)
+    Next
+    targets.Copy
+    copySeq = GetClipboardSequenceNumber()
+    Require copySeq <> 0, "剪贴板暂不可用，请重新复制。"
+    Set copyOwner = ActivePresentation
+    StatusText "已复制 " & copyCount & " 个对象"
+End Sub
+
+Private Sub UndoPasteBatch()
+    Dim i As Long, obj As Shape, pg As Slide, remembered As Shape
+    Require Not (pasteItems Is Nothing), "没有可撤回的原位粘贴。"
+    Require (batchOwner Is ActivePresentation), "请回到原位粘贴的文稿。"
+    For i = 1 To pasteItems.Count
+        Set pg = batchOwner.Slides.FindBySlideID(CLng(pastePages(i)))
+        Set obj = Lookup(pg, pasteFrames(i).sid)
+        Require Not (obj Is Nothing), "有副本已删除，取消撤回。"
+        Set remembered = pasteItems(i)
+        Require (obj Is remembered), "对象身份已变化，取消撤回。"
+        Require Matches(obj, pasteFrames(i)), "副本已改变，取消撤回。"
+    Next
+    If MsgBox("将删除上次原位粘贴的 " & pasteItems.Count & " 个副本，包括后续样式修改。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    Application.StartNewUndoEntry
+    For i = pasteItems.Count To 1 Step -1
+        pasteItems(i).Delete
+    Next
+    ClearPasteBatch
+    StatusText "已撤回原位粘贴"
+End Sub
+
+Private Sub PasteToPages()
+    Dim pages As New Collection, made As New Collection, pageKeys As New Collection
+    Dim pg As Slide, groupPaste As ShapeRange, obj As Shape, sorted() As Shape
+    Dim i As Long, j As Long, k As Long, reason As String, missed As Long
+    Dim state() As Frame
+    Require (copyOwner Is ActivePresentation), "请先在本文稿内使用原位复制。"
+    If ActiveWindow.Selection.Type = ppSelectionSlides Then
+        For Each pg In ActiveWindow.Selection.SlideRange
+            pages.Add pg
+        Next
+    Else
+        Set pg = CurrentSlide()
+        pages.Add pg
+    End If
+    Require pages.Count > 0, "请先选择目标页。"
+    If pages.Count > 1 Then
+        If MsgBox("将向选中的 " & pages.Count & " 页各粘贴 " & copyCount & " 个对象，包含选区中的源页。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    End If
+    ReDim state(1 To pages.Count * copyCount)
+    ReDim sorted(1 To copyCount)
+    Application.StartNewUndoEntry
+    On Error GoTo failed
+    For Each pg In pages
+        Require GetClipboardSequenceNumber() = copySeq, "剪贴板内容已变化，请重新原位复制。"
+        Set groupPaste = pg.Shapes.Paste
+        For Each obj In groupPaste
+            made.Add obj
+            pageKeys.Add pg.SlideID
+        Next
+        Require groupPaste.Count = copyCount, "粘贴对象数量不一致。"
+        For i = 1 To copyCount
+            Set obj = groupPaste(i)
+            j = i
+            Do While j > 1
+                If sorted(j - 1).ZOrderPosition < obj.ZOrderPosition Then Exit Do
+                Set sorted(j) = sorted(j - 1)
+                j = j - 1
+            Loop
+            Set sorted(j) = obj
+        Next
+        For i = 1 To copyCount
+            Set obj = sorted(i)
+            With copyFrames(i)
+                Require obj.Type = .kind And Abs(obj.Width - .w) < 0.05 And Abs(obj.Height - .h) < 0.05, "对象类型或尺寸已变化。"
+                obj.Left = .x
+                obj.Top = .y
+                Require Abs(obj.Left - .x) < 0.01 And Abs(obj.Top - .y) < 0.01, "原位坐标校验失败。"
+            End With
+        Next
+    Next
+    For k = 1 To made.Count
+        Set obj = made(k)
+        If obj.Type = msoPicture Then
+            Capture obj, state(k)
+        Else
+            ReadBox obj, state(k)
+        End If
+    Next
+    On Error GoTo 0
+    ReDim pasteFrames(1 To made.Count)
+    For i = 1 To made.Count
+        pasteFrames(i) = state(i)
+    Next
+    Set pasteItems = made
+    Set pastePages = pageKeys
+    Set batchOwner = ActivePresentation
+    StatusText "已粘贴 " & made.Count & " 个对象至 " & pages.Count & " 页"
+    Exit Sub
+failed:
+    reason = Err.Description
+    On Error Resume Next
+    For k = made.Count To 1 Step -1
+        Err.Clear
+        made(k).Delete
+        If Err.Number <> 0 Then missed = missed + 1
+    Next
+    On Error GoTo 0
+    If missed > 0 Then reason = reason & vbCrLf & "未能清理的副本数：" & missed
+    Err.Raise vbObjectError + 514, "Juary", reason
+End Sub
+
+Public Sub JTClipboard(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Require Application.Windows.Count > 0, "请先打开文稿。"
+    Require ActivePresentation.ReadOnly = msoFalse, "文稿为只读。"
+    Select Case control.Id
+        Case "jtCloneCopy": RememberObjects
+        Case "jtClonePaste": PasteToPages
+        Case "jtCloneUndo": UndoPasteBatch
+    End Select
+    Exit Sub
+failed:
+    MsgBox Err.Description, vbExclamation, "Juary"
 End Sub
