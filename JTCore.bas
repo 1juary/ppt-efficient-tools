@@ -11,6 +11,13 @@ Private Type Frame
     kind As Long
     angle As Single
     depth As Long
+    textMode As Boolean
+    fit As Long
+    ml As Single
+    mr As Single
+    mt As Single
+    mb As Single
+    body As String
     cl As Single
     cr As Single
     ct As Single
@@ -24,6 +31,9 @@ Private oldFrames() As Frame, newFrames() As Frame
 Private clipDoc As Presentation
 Private clipX As Single, clipY As Single
 Private caption As String
+Private generated As Collection, originals As Collection
+Private generatedState() As Frame
+Private textBusy As Boolean
 Private layerOrder As String
 
 Private previousIds As Collection
@@ -63,6 +73,7 @@ Public Sub JTReset()
     automaticId = 0
     Set doc = Nothing
     refId = 0
+    ClearTextCopies
     countSaved = 0
     layerOrder = ""
     Erase oldFrames
@@ -155,6 +166,7 @@ Public Sub JTAuto(ByVal control As Office.IRibbonControl)
 End Sub
 
 Public Sub JTTrack(ByVal sel As Selection)
+    If textBusy Then Exit Sub
     On Error GoTo ambiguous
     Dim pg As Slide, ids As New Collection, s As Shape, added As Long, lastAdded As Shape
     JTCheckPage
@@ -232,6 +244,12 @@ End Sub
 
 Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
     If s.Type <> f.kind Then Exit Function
+    If f.textMode Then
+        With s.TextFrame2
+            If .AutoSize <> f.fit Or .TextRange.Text <> f.body Then Exit Function
+            If Abs(.MarginLeft - f.ml) + Abs(.MarginRight - f.mr) + Abs(.MarginTop - f.mt) + Abs(.MarginBottom - f.mb) > 0.04 Then Exit Function
+        End With
+    End If
     If Abs(s.Rotation - f.angle) > 0.005 Then Exit Function
     If s.Type = msoPicture Then
         With s.PictureFormat
@@ -244,6 +262,7 @@ Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
 End Function
 
 Private Sub ApplyFrame(ByVal s As Shape, ByRef f As Frame)
+    If f.textMode Then s.TextFrame2.AutoSize = msoAutoSizeNone
     If s.Type = msoPicture Then
         With s.PictureFormat
             If Abs(.CropLeft - f.cl) > 0.001 Then .CropLeft = f.cl
@@ -261,6 +280,15 @@ Private Sub ApplyFrame(ByVal s As Shape, ByRef f As Frame)
     If Abs(s.Rotation - f.angle) > 0.005 Then s.Rotation = f.angle
     If s.Left <> f.x Then s.Left = f.x
     If s.Top <> f.y Then s.Top = f.y
+    If f.textMode Then
+        With s.TextFrame2
+            .MarginLeft = f.ml
+            .MarginRight = f.mr
+            .MarginTop = f.mt
+            .MarginBottom = f.mb
+            .AutoSize = f.fit
+        End With
+    End If
     Require Matches(s, f), "写入校验失败。"
 End Sub
 
@@ -482,6 +510,7 @@ Public Sub JTCommand(ByVal control As Office.IRibbonControl)
         newFrames(i) = b(i)
     Next
     layerOrder = ""
+    ClearTextCopies
     countSaved = n
     Exit Sub
 failed:
@@ -493,6 +522,10 @@ Public Sub JTRestore(ByVal control As Office.IRibbonControl)
     Dim pg As Slide, items() As Shape, i As Long
     JTCheckPage
     Set pg = CurrentSlide()
+    If Not (generated Is Nothing) Then
+        RestoreTextCopies pg
+        Exit Sub
+    End If
     Require countSaved > 0, "本页没有可恢复的操作。"
     ReDim items(1 To countSaved)
     For i = 1 To countSaved
@@ -673,6 +706,7 @@ Public Sub JTArrange(ByVal control As Office.IRibbonControl)
         oldFrames(i) = a(i)
         newFrames(i) = b(i)
     Next
+    ClearTextCopies
     countSaved = n
     Exit Sub
 paneFailed:
@@ -680,4 +714,278 @@ paneFailed:
     Exit Sub
 failed:
     MsgBox Err.Description, vbExclamation, "Juary"
+End Sub
+
+Private Sub ClearTextCopies()
+    Set generated = Nothing
+    Set originals = Nothing
+    Erase generatedState
+End Sub
+
+Private Sub ReadBox(ByVal obj As Shape, ByRef f As Frame)
+    Capture obj, f
+    f.textMode = True
+    With obj.TextFrame2
+        f.fit = .AutoSize
+        f.ml = .MarginLeft
+        f.mr = .MarginRight
+        f.mt = .MarginTop
+        f.mb = .MarginBottom
+        f.body = .TextRange.Text
+    End With
+End Sub
+
+Private Function TextTargets(ByRef boxes() As Shape, ByRef skipped As Long) As Long
+    Dim obj As Shape, n As Long, j As Long
+    With ActiveWindow.Selection
+        Require .Type = ppSelectionShapes, "请退出文字编辑，在画布上选中对象或按 Ctrl+A。"
+        Require .HasChildShapeRange = msoFalse, "请退出组合编辑后选择独立文本框。"
+        ReDim boxes(1 To .ShapeRange.Count)
+        For Each obj In .ShapeRange
+            If obj.Type <> msoTextBox Then GoTo skipBox
+            If obj.Visible = msoTrue And obj.Id <> refId Then
+                n = n + 1
+                j = n
+                Do While j > 1
+                    If boxes(j - 1).Top < obj.Top Then Exit Do
+                    If boxes(j - 1).Top = obj.Top And boxes(j - 1).Left <= obj.Left Then Exit Do
+                    Set boxes(j) = boxes(j - 1)
+                    j = j - 1
+                Loop
+                Set boxes(j) = obj
+                GoTo nextBox
+            End If
+skipBox:
+            skipped = skipped + 1
+nextBox:
+        Next
+    End With
+    TextTargets = n
+End Function
+
+Private Function MarginInput(ByRef vals() As Single) As Boolean
+    Dim answer As String, parts As Variant, i As Long, value As Double
+    answer = Trim$(InputBox("单位 mm。输入一个数字统一四边，或按左、右、上、下输入四个数字，用空格隔开。", "自定义边距", "2.5 2.5 1.25 1.25"))
+    If answer = "" Then Exit Function
+    Do While InStr(answer, "  ") > 0
+        answer = Replace(answer, "  ", " ")
+    Loop
+    parts = Split(answer, " ")
+    Require UBound(parts) = 0 Or UBound(parts) = 3, "请输入一个或四个数字。"
+    For i = 0 To 3
+        Require IsNumeric(parts(i Mod (UBound(parts) + 1))), "边距必须为数字。"
+        value = CDbl(parts(i Mod (UBound(parts) + 1)))
+        Require value >= 0 And value <= 1000, "边距须在 0 至 1000 mm 之间。"
+        vals(i) = value * 72# / 25.4
+    Next
+    MarginInput = True
+End Function
+
+Private Sub CheckBoxBounds(ByVal obj As Shape)
+    Dim f As Frame
+    Capture obj, f
+    PlanAngle f, "jtAngle", obj.Rotation
+End Sub
+
+Private Sub FormatBoxes(ByRef boxes() As Shape, ByVal n As Long, ByVal op As String, ByRef vals() As Single)
+    Dim a() As Frame, b() As Frame, i As Long, reason As String, mode As Long
+    ReDim a(1 To n), b(1 To n)
+    For i = 1 To n
+        ReadBox boxes(i), a(i)
+        If op = "jtMargins" Then
+            Require vals(0) + vals(1) < a(i).w And vals(2) + vals(3) < a(i).h, a(i).title & " 边距大于可用空间，未执行。"
+        End If
+    Next
+    Application.StartNewUndoEntry
+    On Error GoTo failed
+    For i = 1 To n
+        With boxes(i).TextFrame2
+            Select Case op
+                Case "jtFixed": .AutoSize = msoAutoSizeNone
+                Case "jtGrow": .AutoSize = msoAutoSizeShapeToFitText
+                Case "jtShrink": .AutoSize = msoAutoSizeTextToFitShape
+                Case "jtZero", "jtDefault", "jtMargins"
+                    mode = .AutoSize
+                    .AutoSize = msoAutoSizeNone
+                    .MarginLeft = vals(0)
+                    .MarginRight = vals(1)
+                    .MarginTop = vals(2)
+                    .MarginBottom = vals(3)
+                    .AutoSize = mode
+            End Select
+        End With
+        ReadBox boxes(i), b(i)
+        Require b(i).body = a(i).body, "文字发生变化，取消处理。"
+        If op = "jtGrow" Or b(i).w <> a(i).w Or b(i).h <> a(i).h Then CheckBoxBounds boxes(i)
+    Next
+    On Error GoTo 0
+    ReDim oldFrames(1 To n), newFrames(1 To n)
+    For i = 1 To n
+        oldFrames(i) = a(i)
+        newFrames(i) = b(i)
+    Next
+    ClearTextCopies
+    countSaved = n
+    layerOrder = ""
+    Exit Sub
+failed:
+    reason = Err.Description
+    For i = i To 1 Step -1
+        If Not RollBackOne(boxes(i), a(i)) Then reason = reason & vbCrLf & "未恢复：" & a(i).title
+    Next
+    Err.Raise vbObjectError + 510, "Juary", reason
+End Sub
+
+Public Sub JTText(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim pg As Slide, boxes() As Shape, n As Long, skipped As Long, i As Long
+    Dim op As String, vals(0 To 3) As Single, msg As String
+    JTCheckPage
+    Set pg = CurrentSlide()
+    n = TextTargets(boxes, skipped)
+    Require n > 0, "选区中没有可处理的独立文本框，未修改任何对象。"
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    op = control.Id
+    msg = "文本框 " & n & " 个，跳过 " & skipped & " 个"
+    Select Case op
+        Case "jtOnlyText"
+            For i = 1 To n
+                boxes(i).Select IIf(i = 1, msoTrue, msoFalse)
+            Next
+            StatusText msg
+            Exit Sub
+        Case "jtDefault"
+            vals(0) = 7.2: vals(1) = 7.2: vals(2) = 3.6: vals(3) = 3.6
+        Case "jtMargins"
+            If Not MarginInput(vals) Then Exit Sub
+        Case "jtSplit", "jtMerge"
+            TransformBoxes boxes, n, op
+            Exit Sub
+    End Select
+    FormatBoxes boxes, n, op, vals
+    StatusText msg
+    Exit Sub
+failed:
+    textBusy = False
+    MsgBox Err.Description, vbInformation, "Juary"
+End Sub
+
+Private Sub RestoreTextCopies(ByVal pg As Slide)
+    Dim obj As Shape, i As Long, results As New Collection
+    For i = 1 To generated.Count
+        Set obj = Lookup(pg, generatedState(i).sid)
+        Require Not (obj Is Nothing), "结果已被删除，取消恢复。"
+        Require Matches(obj, generatedState(i)), "结果已被修改，取消恢复。"
+        results.Add obj
+    Next
+    For Each obj In originals
+        Require obj.Visible = msoFalse, "原文本框状态已变化，取消恢复。"
+    Next
+    If MsgBox("恢复将删除拆合结果，包括后续格式修改，并重新显示原文本框。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    Application.StartNewUndoEntry
+    For Each obj In originals
+        obj.Visible = msoTrue
+    Next
+    For Each obj In results
+        obj.Delete
+    Next
+    ClearTextCopies
+End Sub
+
+Private Sub TransformBoxes(ByRef boxes() As Shape, ByVal n As Long, ByVal op As String)
+    Dim src As New Collection, made As New Collection, obj As Shape, dup As Shape
+    Dim i As Long, j As Long, cnt As Long, total As Long, msg As String, reason As String
+    Dim raw As String, merged As String, rows As Variant, y As Single, idx As Long, rowText As String
+    For i = 1 To n
+        Set obj = boxes(i)
+        raw = obj.TextFrame.TextRange.Text
+        If Len(Trim$(Replace(raw, vbCr, ""))) > 0 Then
+            If op = "jtMerge" Or InStr(raw, vbCr) > 0 Then
+                Require obj.Rotation = 0, "拆合前请将文本框角度归零。"
+                src.Add obj
+                If Len(merged) > 0 Then merged = merged & vbCr
+                merged = merged & raw
+            End If
+        End If
+    Next
+    If op = "jtMerge" Then
+        Require src.Count >= 2, "请至少选中两个有内容的文本框。"
+        msg = "按从上到下、同高从左到右的顺序合并 " & src.Count & " 个文本框，使用首框样式。"
+    Else
+        Require src.Count > 0, "未找到多段文本框。按 Enter 分段，Shift+Enter 不拆分。"
+        msg = "将 " & src.Count & " 个多段文本框按段落拆分。"
+    End If
+    If MsgBox(msg & vbCrLf & "原框会隐藏并保存在文稿中，可在选择窗格重新显示。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    Application.StartNewUndoEntry
+    textBusy = True
+    On Error GoTo failed
+    For Each obj In src
+        y = obj.Top
+        raw = obj.TextFrame.TextRange.Text
+        rows = Split(raw, vbCr)
+        cnt = UBound(rows)
+        If op = "jtMerge" Then cnt = 0
+        idx = 1
+        For j = 0 To cnt
+            rowText = rows(j)
+            If op = "jtMerge" Or Len(Trim$(rowText)) > 0 Then
+                Set dup = obj.Duplicate.Item(1)
+                made.Add dup
+                dup.TextFrame2.AutoSize = msoAutoSizeNone
+                With dup.TextFrame.TextRange
+                    If op = "jtMerge" Then
+                        .Text = merged
+                    Else
+                        If idx + Len(rowText) <= Len(raw) Then .Characters(idx + Len(rowText), Len(raw) - idx - Len(rowText) + 1).Delete
+                        If idx > 1 Then .Characters(1, idx - 1).Delete
+                    End If
+                End With
+                If op = "jtSplit" Then Require dup.TextFrame.TextRange.Text = rowText, "无法完整保留段落，已取消。"
+                dup.TextFrame2.WordWrap = msoTrue
+                dup.Width = obj.Width
+                dup.TextFrame2.AutoSize = msoAutoSizeShapeToFitText
+                dup.Left = obj.Left
+                dup.Top = y
+                CheckBoxBounds dup
+                y = dup.Top + dup.Height
+            End If
+            idx = idx + Len(rowText) + 1
+        Next
+        If op = "jtMerge" Then Exit For
+    Next
+    Require made.Count > 0, "没有可拆分的内容。"
+    For Each obj In src
+        obj.Visible = msoFalse
+    Next
+    ReDim generatedState(1 To made.Count)
+    For i = 1 To made.Count
+        Set dup = made(i)
+        ReadBox dup, generatedState(i)
+    Next
+    Set originals = src
+    Set generated = made
+    countSaved = 0
+    layerOrder = ""
+    textBusy = False
+    Set previousIds = Nothing
+    automaticId = 0
+    StatusText "已生成 " & made.Count & " 个文本框"
+    Exit Sub
+failed:
+    reason = Err.Description
+    On Error Resume Next
+    For Each obj In src
+        Err.Clear
+        obj.Visible = msoTrue
+        If Err.Number <> 0 Then reason = reason & vbCrLf & "请在选择窗格检查原框。"
+    Next
+    For Each dup In made
+        Err.Clear
+        dup.Delete
+        If Err.Number <> 0 Then reason = reason & vbCrLf & "有副本未清理。"
+    Next
+    textBusy = False
+    On Error GoTo 0
+    Err.Raise vbObjectError + 511, "Juary", reason
 End Sub

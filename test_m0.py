@@ -64,11 +64,48 @@ def sample():
     rect(slide,'B',160,60,32,58)
     rect(slide,'C',265,155,50,18)
     slide.shapes[-1].fill.fore_color.rgb = RGBColor(195,83,36)
+    from pptx.util import Pt
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    def box(slide,name,x,y,w,h,content):
+        b=slide.shapes.add_textbox(Mm(x),Mm(y),Mm(w),Mm(h))
+        b.name=name
+        b.text=content
+        tf=b.text_frame
+        tf.word_wrap=True
+        tf.auto_size=MSO_AUTO_SIZE.NONE
+        tf.margin_left=tf.margin_right=Mm(5)
+        tf.margin_top=tf.margin_bottom=Mm(3)
+        for para in tf.paragraphs:
+            para.font.size=Pt(17)
+            para.font.color.rgb=RGBColor(23,57,84)
+        b.fill.solid()
+        b.fill.fore_color.rgb=RGBColor(221,242,241)
+        return b
+    def fixture(slide):
+        stream.seek(0)
+        slide.shapes.add_picture(stream,Mm(180),Mm(32),Mm(72),Mm(36)).name='Picture'
+        table=slide.shapes.add_table(2,2,Mm(180),Mm(78),Mm(118),Mm(30))
+        table.name='Table'
+        for i,value in enumerate(['Item','Qty','Sample','12']):
+            table.table.cell(i//2,i%2).text=value
+        rect(slide,'Rectangle',180,120,118,23)
+    slide=deck.slides.add_slide(deck.slide_layouts[6])
+    fixture(slide)
+    box(slide,'Title',18,32,140,24,'09   Ctrl+A   /   Text boxes only')
+    box(slide,'Detail',18,69,140,30,'Before: 5 mm horizontal padding')
+    box(slide,'Note',18,113,140,30,'Only these three boxes should change.')
+    slide=deck.slides.add_slide(deck.slide_layouts[6])
+    fixture(slide)
+    box(slide,'Steps',18,32,140,54,'01   Inspect the board\n02   Verify the image\n03   Record the result')
+    box(slide,'Summary',18,110,140,34,'04   Send the report')
+    slide=deck.slides.add_slide(deck.slide_layouts[6])
+    fixture(slide)
+    rect(slide,'11   No independent text boxes',18,48,140,48)
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M12-test.pptx'
+    file = OUT/'M13-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==8
+    assert len(slides)==11
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -84,10 +121,19 @@ def sample():
     assert [o.name for o in slides[6].shapes][1:]==list('ABCD')
     c=slides[7].shapes[-1]
     assert c.top+(c.height+c.width)/2>deck.slide_height
+    for page,expected in [(8,3),(9,2),(10,0)]:
+        objs=list(slides[page].shapes)
+        assert sum(o.shape_type==MSO_SHAPE_TYPE.TEXT_BOX for o in objs)==expected
+        assert any(o.has_table for o in objs) and any(o.shape_type==MSO_SHAPE_TYPE.PICTURE for o in objs)
+        assert any(o.has_text_frame and o.shape_type==MSO_SHAPE_TYPE.AUTO_SHAPE for o in objs)
+    assert len(slides[9].shapes[3].text_frame.paragraphs)==3
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     commands = [e.get('id') for e in root.iter() if e.get('onAction')=='JTCommand']
     extra = [e.get('id') for e in root.iter() if e.get('onAction')=='JTArrange']
+    textkeys=[e.get('id') for e in root.iter() if e.get('onAction')=='JTText']
+    assert len(set(textkeys))==9 and all('"'+k+'"' in code for k in textkeys)
+    assert 'SelectedObjects(' not in code.split('Public Sub JTText(')[1].split('End Sub')[0]
     assert len(set(extra))==9 and all('"'+k+'"' in code for k in extra)
     assert len(set(commands))==26
     assert all('"'+key+'"' in code for key in commands)

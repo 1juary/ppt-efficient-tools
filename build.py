@@ -42,14 +42,14 @@ if __name__ == '__main__':
     for name in ('JTCore.bas','JTEvents.cls'):
         source = (ROOT/name).read_text(encoding='utf-8-sig')
         (OUT/name).write_text(source, encoding='gbk')
-    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M12.pptm'
+    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M13.pptm'
     if sys.argv[1:] == ['--prepare']:
         sys.exit(0)
-    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm'):
-        sys.exit('Old M0 source. Import updated modules into source-M12.pptm.')
+    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm'):
+        sys.exit('Old M0 source. Import updated modules into source-M13.pptm.')
     if len(sys.argv) == 1:
         from win32com.client import Dispatch
-        if src.exists(): raise FileExistsError("Move build/source-M12.pptm before rebuilding, or specify it explicitly")
+        if src.exists(): raise FileExistsError("Move build/source-M13.pptm before rebuilding, or specify it explicitly")
         app = Dispatch('PowerPoint.Application')
         deck = app.Presentations.Add(False)
         try:
@@ -60,6 +60,6 @@ if __name__ == '__main__':
             deck.Saved = True
             deck.Close()
     for ext in ('.pptm','.ppam'):
-        package(src, OUT/('ppt-efficient-tools-M12'+ext))
+        package(src, OUT/('ppt-efficient-tools-M13'+ext))
     print('Built in', OUT)
 
