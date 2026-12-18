@@ -1,9 +1,35 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="JTLoad">
- <ribbon><tabs><tab id="jtTab" label="Juary"><group id="jtGroup" label="图片排版">
-  <button id="jtAuto" label="恢复自动基准" onAction="JTAuto"/>
-  <button id="jtRef" label="设为基准" onAction="JTReference" screentip="单选一张未裁剪、未旋转的嵌入图片"/>
-  <button id="jtWidth" label="等宽" onAction="JTWidth" screentip="默认以最后逐张点选的图片为基准"/>
-  <button id="jtUndo" label="恢复上次操作" onAction="JTRestore" screentip="恢复本页最近一次等宽前的尺寸"/>
-  <labelControl id="jtStatus" getLabel="JTStatus"/>
- </group></tab></tabs></ribbon>
+ <ribbon><tabs><tab id="jtTab" label="Juary">
+  <group id="jtGroup0" label="基准">
+   <button id="jtRef" label="设为基准" onAction="JTReference"/>
+   <button id="jtAuto" label="恢复自动基准" onAction="JTAuto"/>
+   <labelControl id="jtStatus" getLabel="JTStatus"/>
+  </group>
+  <group id="jtGroup1" label="尺寸">
+   <button id="jtWidth" label="等宽" onAction="JTCommand"/>
+   <button id="jtHeight" label="等高" onAction="JTCommand"/>
+   <button id="jtSize" label="等尺寸" onAction="JTCommand"/>
+  </group>
+  <group id="jtGroup2" label="对齐">
+   <button id="jtL" label="左对齐" onAction="JTCommand"/>
+   <button id="jtCX" label="水平居中" onAction="JTCommand"/>
+   <button id="jtR" label="右对齐" onAction="JTCommand"/>
+   <button id="jtT" label="顶对齐" onAction="JTCommand"/>
+   <button id="jtCY" label="垂直居中" onAction="JTCommand"/>
+   <button id="jtB" label="底对齐" onAction="JTCommand"/>
+  </group>
+  <group id="jtGroup3" label="分布">
+   <button id="jtDX" label="水平等间距" onAction="JTCommand"/>
+   <button id="jtDY" label="垂直等间距" onAction="JTCommand"/>
+   <button id="jtSwap" label="交换位置" onAction="JTCommand"/>
+  </group>
+  <group id="jtGroup4" label="跨页位置">
+   <button id="jtCopy" label="复制位置" onAction="JTCommand"/>
+   <button id="jtPaste" label="粘贴位置" onAction="JTCommand"/>
+   <labelControl id="jtPos" getLabel="JTPositionLabel"/>
+  </group>
+  <group id="jtGroup5" label="恢复">
+   <button id="jtUndo" label="恢复上次操作" onAction="JTRestore"/>
+  </group>
+ </tab></tabs></ribbon>
 </customUI>

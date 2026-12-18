@@ -10,7 +10,7 @@ from pathlib import Path
 def sample():
     deck = Presentation()
     deck.slide_width, deck.slide_height = Mm(320), Mm(180)
-    for case in ('Equal width + restore', 'Overflow: reject all', 'Cropped: reject all'):
+    for case in ('Equal width + restore', 'Overflow: reject all', 'Crop: preserve visible content'):
         slide = deck.slides.add_slide(deck.slide_layouts[6])
         slide.shapes.add_textbox(Mm(18),Mm(12),Mm(280),Mm(18)).text = case
         for k,(x,w,h,color) in enumerate([(20,40,20,'#224863'),(110,20,30,'#167568'),(210,30,15,'#B04A26')]):
@@ -23,18 +23,50 @@ def sample():
                 x = 285
             pic = slide.shapes.add_picture(stream,Mm(x),Mm(50),Mm(w),Mm(h))
             pic.name = 'ABC'[k]
-            if case.startswith('Cropped') and k==2:
+            if case.startswith('Crop') and k==2:
                 pic.crop_left = 0.1
             slide.shapes.add_textbox(Mm(x),Mm(120),Mm(55),Mm(15)).text = f'{pic.name}  {w} x {h} mm'
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_AUTO_SIZE
+    from pptx.dml.color import RGBColor
+    def rect(slide, name, x, y, w, h):
+        obj = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE,Mm(x),Mm(y),Mm(w),Mm(h))
+        obj.name = name
+        obj.text = name
+        obj.text_frame.auto_size = MSO_AUTO_SIZE.NONE
+        obj.fill.solid()
+        obj.fill.fore_color.rgb = RGBColor(28,95,112)
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_textbox(Mm(10),Mm(10),Mm(280),Mm(15)).text = 'Horizontal gap 30 mm   /   Vertical gap 20 mm'
+    for args in [('A',10,50,30,20),('B',51,50,40,20),('C',140,50,20,20),
+                 ('D',235,35,30,20),('E',235,63,30,30),('F',235,125,30,20)]:
+        rect(slide,*args)
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_textbox(Mm(10),Mm(10),Mm(290),Mm(15)).text = 'Alignment   /   Swap   /   Paste position from slide 4'
+    rect(slide,'G',50,50,50,25)
+    rect(slide,'H',130,105,30,30)
+    label = slide.shapes.add_textbox(Mm(210),Mm(70),Mm(40),Mm(20))
+    label.name = 'I'
+    label.text = 'I  Text'
+    label.text_frame.auto_size = MSO_AUTO_SIZE.NONE
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M01-test.pptx'
+    file = OUT/'M1-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==3
+    assert len(slides)==5
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
     assert slides[2].shapes[5].crop_left==0.1
+    for objs,axis,size,expected in [(list(slides[3].shapes)[1:4],'left','width',30),
+                                    (list(slides[3].shapes)[4:7],'top','height',20)]:
+        space = getattr(objs[-1],axis)+getattr(objs[-1],size)-getattr(objs[0],axis)
+        assert space-sum(getattr(o,size) for o in objs)==2*Mm(expected)
+    root = ET.parse(ROOT/'ribbon.xml')
+    code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
+    commands = [e.get('id') for e in root.iter() if e.get('onAction')=='JTCommand']
+    assert len(set(commands))==14
+    assert all('"'+key+'"' in code for key in commands)
 
 def test_package():
     with tempfile.TemporaryDirectory() as tmp:
@@ -58,3 +90,4 @@ if __name__=='__main__':
     sample()
     test_package()
     print('PASS: sample, package, callback names')
+

@@ -8,16 +8,35 @@ Private Type Frame
     h As Single
     locked As Long
     title As String
+    kind As Long
+    cl As Single
+    cr As Single
+    ct As Single
+    cb As Single
 End Type
 Private ui As Office.IRibbonUI
 Private eventsSink As JTEvents
 Private doc As Presentation
 Private pageId As Long, refId As Long, countSaved As Long
 Private oldFrames() As Frame, newFrames() As Frame
+Private clipDoc As Presentation
+Private clipX As Single, clipY As Single
 Private caption As String
+
 Private previousIds As Collection
 Private automaticId As Long
 
+Public Sub JTClose(ByVal pres As Presentation)
+    If pres Is clipDoc Then Set clipDoc = Nothing
+    If pres Is doc Then JTReset
+End Sub
+
+Public Sub JTPositionLabel(ByVal control As Office.IRibbonControl, ByRef result)
+    result = "未复制位置"
+    If clipDoc Is Nothing Then Exit Sub
+    If Windows.Count = 0 Then Exit Sub
+    If ActivePresentation Is clipDoc Then result = "X " & Format(clipX * 25.4 / 72, "0.0") & "   Y " & Format(clipY * 25.4 / 72, "0.0") & " mm"
+End Sub
 Public Sub JTLoad(ByVal ribbon As Office.IRibbonUI)
     Set ui = ribbon
     Set eventsSink = New JTEvents
@@ -33,6 +52,7 @@ Private Sub StatusText(ByVal s As String)
     caption = s
     On Error Resume Next
     ui.InvalidateControl "jtStatus"
+    ui.InvalidateControl "jtPos"
 End Sub
 
 Public Sub JTReset()
@@ -85,24 +105,24 @@ lost:
     JTReset
 End Sub
 
-Private Sub ValidatePicture(ByVal s As Shape)
-    Require s.Type = msoPicture And s.Rotation = 0, "仅支持未旋转的嵌入图片。"
-    Require s.Width > 0 And s.Height > 0, "图片尺寸无效。"
-    With s.PictureFormat
-        Require Abs(.CropLeft) + Abs(.CropRight) + Abs(.CropTop) + Abs(.CropBottom) < 0.001, "暂不支持裁剪图片。"
-    End With
+Private Sub ValidateObject(ByVal s As Shape)
+    Dim ok As Boolean
+    ok = s.Type = msoPicture Or s.Type = msoTextBox
+    If s.Type = msoAutoShape Then ok = s.AutoShapeType = msoShapeRectangle
+    Require ok And s.Rotation = 0, "仅支持未旋转的图片、矩形和文本框。"
+    Require s.Width > 0 And s.Height > 0, "对象尺寸无效。"
 End Sub
 
-Private Function SelectedPictures(ByVal pg As Slide) As ShapeRange
+Private Function SelectedObjects(ByVal pg As Slide) As ShapeRange
     Dim s As Shape, topShape As Shape
     With ActiveWindow.Selection
-        Require .Type = ppSelectionShapes, "请先选中图片。"
-        Require .HasChildShapeRange = msoFalse, "暂不支持组合内部图片。"
-        Set SelectedPictures = .ShapeRange
+        Require .Type = ppSelectionShapes, "请先选中对象。"
+        Require .HasChildShapeRange = msoFalse, "暂不支持组合内部对象。"
+        Set SelectedObjects = .ShapeRange
         For Each s In .ShapeRange
             Set topShape = Lookup(pg, s.Id)
-            Require Not (topShape Is Nothing), "请选中本页独立图片。"
-            ValidatePicture s
+            Require Not (topShape Is Nothing), "请选中本页独立对象。"
+            ValidateObject s
         Next
     End With
 End Function
@@ -139,7 +159,7 @@ Public Sub JTTrack(ByVal sel As Selection)
     Set doc = ActivePresentation
     pageId = pg.SlideID
     For Each s In sel.ShapeRange
-        If s.Type <> msoPicture Then GoTo ambiguous
+        ValidateObject s
         ids.Add s.Id
         If Not ContainsId(previousIds, s.Id) Then
             added = added + 1
@@ -167,8 +187,8 @@ Public Sub JTReference(ByVal control As Office.IRibbonControl)
     On Error GoTo failed
     Dim pg As Slide, targets As ShapeRange
     Set pg = CurrentSlide()
-    Set targets = SelectedPictures(pg)
-    Require targets.Count = 1, "请单选一张基准图。"
+    Set targets = SelectedObjects(pg)
+    Require targets.Count = 1, "请单选一个基准对象。"
     Set doc = ActivePresentation
     pageId = pg.SlideID
     With targets(1)
@@ -188,21 +208,46 @@ Private Sub Capture(ByVal s As Shape, ByRef f As Frame)
     f.w = s.Width
     f.h = s.Height
     f.locked = s.LockAspectRatio
+    f.kind = s.Type
+    If s.Type = msoPicture Then
+        With s.PictureFormat
+            f.cl = .CropLeft
+            f.cr = .CropRight
+            f.ct = .CropTop
+            f.cb = .CropBottom
+        End With
+    End If
 End Sub
 
 Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
+    If s.Type <> f.kind Then Exit Function
+    If s.Type = msoPicture Then
+        With s.PictureFormat
+            If Abs(.CropLeft - f.cl) + Abs(.CropRight - f.cr) + Abs(.CropTop - f.ct) + Abs(.CropBottom - f.cb) > 0.02 Then Exit Function
+        End With
+    End If
     Matches = s.Id = f.sid And s.Name = f.title And s.LockAspectRatio = f.locked And _
         Abs(s.Left - f.x) < 0.01 And Abs(s.Top - f.y) < 0.01 And _
         Abs(s.Width - f.w) < 0.01 And Abs(s.Height - f.h) < 0.01
 End Function
 
 Private Sub ApplyFrame(ByVal s As Shape, ByRef f As Frame)
-    s.LockAspectRatio = msoFalse
-    s.Width = f.w
-    s.Height = f.h
-    s.Left = f.x
-    s.Top = f.y
-    s.LockAspectRatio = f.locked
+    If s.Type = msoPicture Then
+        With s.PictureFormat
+            If Abs(.CropLeft - f.cl) > 0.001 Then .CropLeft = f.cl
+            If Abs(.CropRight - f.cr) > 0.001 Then .CropRight = f.cr
+            If Abs(.CropTop - f.ct) > 0.001 Then .CropTop = f.ct
+            If Abs(.CropBottom - f.cb) > 0.001 Then .CropBottom = f.cb
+        End With
+    End If
+    If Abs(s.Width - f.w) > 0.001 Or Abs(s.Height - f.h) > 0.001 Then
+        s.LockAspectRatio = msoFalse
+        s.Width = f.w
+        s.Height = f.h
+    End If
+    If s.LockAspectRatio <> f.locked Then s.LockAspectRatio = f.locked
+    If s.Left <> f.x Then s.Left = f.x
+    If s.Top <> f.y Then s.Top = f.y
     Require Matches(s, f), "写入校验失败。"
 End Sub
 
@@ -230,41 +275,133 @@ failed:
     Err.Raise vbObjectError + 502, "Juary", reason
 End Sub
 
-Public Sub JTWidth(ByVal control As Office.IRibbonControl)
+Private Sub Spread(ByRef b() As Frame, ByVal n As Long, ByVal horizontal As Boolean)
+    Dim idx() As Long, pos() As Double, span() As Double
+    Dim i As Long, j As Long, k As Long, total As Double, gap As Double, cursor As Double
+    Require n >= 3, "等间距至少需要三个对象。"
+    ReDim idx(1 To n), pos(1 To n), span(1 To n)
+    For i = 1 To n
+        pos(i) = IIf(horizontal, b(i).x, b(i).y)
+        span(i) = IIf(horizontal, b(i).w, b(i).h)
+        total = total + span(i)
+        j = i
+        Do While j > 1
+            k = idx(j - 1)
+            If pos(k) < pos(i) Or (pos(k) = pos(i) And b(k).sid < b(i).sid) Then Exit Do
+            idx(j) = k
+            j = j - 1
+        Loop
+        idx(j) = i
+    Next
+    gap = (pos(idx(n)) + span(idx(n)) - pos(idx(1)) - total) / (n - 1)
+    Require gap >= -0.001, "首尾之间空间不足，无法等间距分布。"
+    If gap < 0 Then gap = 0
+    cursor = pos(idx(1))
+    For i = 2 To n - 1
+        cursor = cursor + span(idx(i - 1)) + gap
+        If horizontal Then b(idx(i)).x = cursor Else b(idx(i)).y = cursor
+    Next
+End Sub
+
+Public Sub JTCommand(ByVal control As Office.IRibbonControl)
     On Error GoTo failed
     Dim pg As Slide, anchor As Shape, targets As ShapeRange, s As Shape
     Dim items() As Shape, a() As Frame, b() As Frame, n As Long, i As Long
+    Dim op As String, useRef As Boolean, m As Long, anchorKey As Long
+    op = control.Id
     JTCheckPage
     Set pg = CurrentSlide()
-    Set targets = SelectedPictures(pg)
-    If refId <> 0 Then
-        Set anchor = Lookup(pg, refId)
-    Else
-        Require automaticId <> 0, "无法识别最后点选的图片，请逐张点选或手动设为基准。"
-        Require targets.Count = previousIds.Count, "选区已改变，请重新点选。"
-        For Each s In targets
-            Require ContainsId(previousIds, s.Id), "选区已改变，请重新点选。"
-            If s.Id = automaticId Then Set anchor = s
-        Next
-        Require Not (anchor Is Nothing), "请重新点选基准图。"
+    Set targets = SelectedObjects(pg)
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    Select Case op
+        Case "jtCopy"
+            Require targets.Count = 1, "请单选复制位置的对象。"
+            clipX = targets(1).Left
+            clipY = targets(1).Top
+            Set clipDoc = doc
+            ui.InvalidateControl "jtPos"
+            Exit Sub
+        Case "jtPaste"
+            Require targets.Count = 1, "请单选粘贴位置的对象。"
+            Require (clipDoc Is doc), "请在本文稿中先复制位置。"
+        Case "jtSwap"
+            Require targets.Count = 2, "请恰好选择两个对象。"
+        Case "jtDX", "jtDY"
+            Require targets.Count >= 3, "请选择至少三个对象。"
+        Case Else
+            useRef = True
+    End Select
+    If useRef Then
+        If refId <> 0 Then
+            Set anchor = Lookup(pg, refId)
+        Else
+            Require automaticId <> 0, "请按 Ctrl 逐个点选，最后点基准对象，或手动设为基准。"
+            Require targets.Count = previousIds.Count, "选区已改变，请重新点选。"
+            For Each s In targets
+                Require ContainsId(previousIds, s.Id), "请重新点选。"
+                If s.Id = automaticId Then Set anchor = s
+            Next
+        End If
+        Require Not (anchor Is Nothing), "请重新选择基准。"
+        ValidateObject anchor
+        anchorKey = anchor.Id
     End If
-    ValidatePicture anchor
     ReDim items(1 To targets.Count), a(1 To targets.Count), b(1 To targets.Count)
     For Each s In targets
-        If s.Id <> anchor.Id And Abs(s.Width - anchor.Width) > 0.001 Then
+        If Not useRef Then Require s.Id <> refId, "请先恢复自动基准，解除手动锁定。"
+        If Not useRef Or s.Id <> anchorKey Then
             n = n + 1
             Set items(n) = s
             Capture s, a(n)
             Capture s, b(n)
             With b(n)
-                .w = anchor.Width
-                .h = CDbl(.w) * a(n).h / a(n).w
-                Require .x >= 0 And .y >= 0 And .x + .w <= doc.PageSetup.SlideWidth + 0.001 And _
-                    .y + .h <= doc.PageSetup.SlideHeight + 0.001, .title & " 等宽后越界，整批取消。"
+                Select Case op
+                    Case "jtWidth"
+                        .w = anchor.Width
+                        If s.Type = msoPicture Then .h = CDbl(.w) * a(n).h / a(n).w
+                    Case "jtHeight"
+                        .h = anchor.Height
+                        If s.Type = msoPicture Then .w = CDbl(.h) * a(n).w / a(n).h
+                    Case "jtSize"
+                        If s.Type = msoPicture Then Require Abs(CDbl(anchor.Width) * .h / .w - anchor.Height) < 0.01, "图片比例不同，请改用等宽或等高。"
+                        .w = anchor.Width
+                        .h = anchor.Height
+                    Case "jtL": .x = anchor.Left
+                    Case "jtR": .x = anchor.Left + anchor.Width - .w
+                    Case "jtCX": .x = anchor.Left + (anchor.Width - .w) / 2
+                    Case "jtT": .y = anchor.Top
+                    Case "jtB": .y = anchor.Top + anchor.Height - .h
+                    Case "jtCY": .y = anchor.Top + (anchor.Height - .h) / 2
+                    Case "jtPaste": .x = clipX: .y = clipY
+                    Case "jtSwap", "jtDX", "jtDY"
+                    Case Else: Require False, "未知操作。"
+                End Select
             End With
         End If
     Next
-    Require n > 0, "没有需要调整宽度的目标图片。"
+    If op = "jtSwap" Then
+        b(1).x = a(2).x: b(1).y = a(2).y
+        b(2).x = a(1).x: b(2).y = a(1).y
+    End If
+    If op = "jtDX" Or op = "jtDY" Then Spread b, n, (op = "jtDX")
+    For i = 1 To n
+        With b(i)
+            Require .x >= -0.001 And .y >= -0.001 And .x + .w <= doc.PageSetup.SlideWidth + 0.001 And _
+                .y + .h <= doc.PageSetup.SlideHeight + 0.001, .title & " 将越界，整批取消。"
+            If .kind <> msoPicture And (.w <> a(i).w Or .h <> a(i).h) Then
+                Require items(i).TextFrame2.AutoSize = msoAutoSizeNone, .title & " 已开启自动调整，请先关闭。"
+            End If
+        End With
+        If Not Matches(items(i), b(i)) Then
+            m = m + 1
+            Set items(m) = items(i)
+            a(m) = a(i)
+            b(m) = b(i)
+        End If
+    Next
+    n = m
+    Require n > 0, "没有需要更改的目标对象。"
     ExecuteBatch items, a, b, n
     ReDim oldFrames(1 To n), newFrames(1 To n)
     For i = 1 To n
@@ -286,9 +423,9 @@ Public Sub JTRestore(ByVal control As Office.IRibbonControl)
     ReDim items(1 To countSaved)
     For i = 1 To countSaved
         Set items(i) = Lookup(pg, newFrames(i).sid)
-        Require Not (items(i) Is Nothing), "图片已删除，取消恢复。"
-        ValidatePicture items(i)
-        Require Matches(items(i), newFrames(i)), "图片已变化，取消恢复。"
+        Require Not (items(i) Is Nothing), "对象已删除，取消恢复。"
+        ValidateObject items(i)
+        Require Matches(items(i), newFrames(i)), "对象已变化，取消恢复。"
     Next
     ExecuteBatch items, newFrames, oldFrames, countSaved
     countSaved = 0

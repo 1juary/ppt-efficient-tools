@@ -15,5 +15,5 @@ Private Sub Host_WindowDeactivate(ByVal Pres As Presentation, ByVal Wn As Docume
 End Sub
 
 Private Sub Host_PresentationClose(ByVal Pres As Presentation)
-    JTReset
+    JTClose Pres
 End Sub
