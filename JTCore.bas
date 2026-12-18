@@ -173,7 +173,11 @@ Public Sub JTTrack(ByVal sel As Selection)
         If added = 0 And ids.Count = previousIds.Count Then Exit Sub
         If added <> 1 Or ids.Count <> previousIds.Count + 1 Then GoTo ambiguous
     End If
-    Set previousIds = ids
+    If ids.Count = 1 Then
+        Set previousIds = ids
+    Else
+        previousIds.Add lastAdded.Id
+    End If
     automaticId = lastAdded.Id
     ShowAnchor lastAdded
     Exit Sub
@@ -303,15 +307,59 @@ Private Sub Spread(ByRef b() As Frame, ByVal n As Long, ByVal horizontal As Bool
     Next
 End Sub
 
+Private Sub PlanSnap(ByRef b() As Frame, ByVal n As Long, ByVal anchor As Shape, ByVal op As String)
+    Dim i As Long, j As Long, stepN As Long, startN As Long, endN As Long
+    Dim edge As Double, side As String, placed As Long
+    Require n > 0, "请再选择一个要吸附的对象。"
+    side = Right$(op, 1)
+    Select Case side
+        Case "L": edge = anchor.Left
+        Case "R": edge = anchor.Left + anchor.Width
+        Case "T": edge = anchor.Top
+        Case "B": edge = anchor.Top + anchor.Height
+    End Select
+    If refId <> 0 Then
+        Require n = 1, "手动基准支持单个吸附目标。多个目标请切回自动模式。"
+        startN = 1: endN = 1: stepN = 1
+    ElseIf Left$(op, 7) = "jtFirst" Then
+        startN = 2: endN = n + 1: stepN = 1
+    Else
+        startN = n: endN = 1: stepN = -1
+    End If
+    For j = startN To endN Step stepN
+        For i = 1 To n
+            If refId = 0 Then
+                If b(i).sid <> CLng(previousIds(j)) Then GoTo skipItem
+            End If
+            With b(i)
+                Select Case side
+                    Case "L": .x = edge - .w: edge = .x
+                    Case "R": .x = edge: edge = edge + .w
+                    Case "T": .y = edge - .h: edge = .y
+                    Case "B": .y = edge: edge = edge + .h
+                End Select
+            End With
+            placed = placed + 1
+            Exit For
+skipItem:
+        Next
+    Next
+    Require placed = n, "无法确认点选顺序，请重新选择。"
+End Sub
+
 Public Sub JTCommand(ByVal control As Office.IRibbonControl)
     On Error GoTo failed
     Dim pg As Slide, anchor As Shape, targets As ShapeRange, s As Shape
     Dim items() As Shape, a() As Frame, b() As Frame, n As Long, i As Long
     Dim op As String, useRef As Boolean, m As Long, anchorKey As Long
+    Dim firstMode As Boolean, snapMode As Boolean
     op = control.Id
+    firstMode = Left$(op, 7) = "jtFirst"
+    snapMode = firstMode Or Left$(op, 6) = "jtSnap"
     JTCheckPage
     Set pg = CurrentSlide()
     Set targets = SelectedObjects(pg)
+    If firstMode Then Require refId = 0, "请先恢复自动基准再使用首选固定。"
     Set doc = ActivePresentation
     pageId = pg.SlideID
     Select Case op
@@ -340,7 +388,11 @@ Public Sub JTCommand(ByVal control As Office.IRibbonControl)
             Require targets.Count = previousIds.Count, "选区已改变，请重新点选。"
             For Each s In targets
                 Require ContainsId(previousIds, s.Id), "请重新点选。"
-                If s.Id = automaticId Then Set anchor = s
+                If firstMode Then
+                    If s.Id = CLng(previousIds(1)) Then Set anchor = s
+                Else
+                    If s.Id = automaticId Then Set anchor = s
+                End If
             Next
         End If
         Require Not (anchor Is Nothing), "请重新选择基准。"
@@ -374,12 +426,24 @@ Public Sub JTCommand(ByVal control As Office.IRibbonControl)
                     Case "jtB": .y = anchor.Top + anchor.Height - .h
                     Case "jtCY": .y = anchor.Top + (anchor.Height - .h) / 2
                     Case "jtPaste": .x = clipX: .y = clipY
+                    Case "jtSnapL", "jtSnapR", "jtSnapT", "jtSnapB", "jtFirstL", "jtFirstR", "jtFirstT", "jtFirstB"
+                        ' Compute the ordered chain after capturing every target.
+                    Case "jtExtendL", "jtExtendR", "jtExtendT", "jtExtendB"
+                        Require s.Type <> msoPicture, "图片单边延伸会变形，请使用等宽或等高。"
+                        Select Case op
+                            Case "jtExtendL": .w = .x + .w - anchor.Left: .x = anchor.Left
+                            Case "jtExtendR": .w = anchor.Left + anchor.Width - .x
+                            Case "jtExtendT": .h = .y + .h - anchor.Top: .y = anchor.Top
+                            Case "jtExtendB": .h = anchor.Top + anchor.Height - .y
+                        End Select
+                        Require .w >= a(n).w - 0.001 And .h >= a(n).h - 0.001, "该方向会缩小对象，请选择另一侧。"
                     Case "jtSwap", "jtDX", "jtDY"
                     Case Else: Require False, "未知操作。"
                 End Select
             End With
         End If
     Next
+    If snapMode Then PlanSnap b, n, anchor, op
     If op = "jtSwap" Then
         b(1).x = a(2).x: b(1).y = a(2).y
         b(2).x = a(1).x: b(2).y = a(1).y

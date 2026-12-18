@@ -1,14 +1,14 @@
-# ppt-efficient-tools · M1 试用版
+# ppt-efficient-tools · M1.1 试用版
 
-Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M1 尚待 VBA 编译和实机验收。仅在副本上测试。
+Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M11 尚待 VBA 编译和实机验收。仅在副本上测试。
 
-## 从 M0.1 升级
+## 从 M1 升级
 
-1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M01。保留旧 PPAM 以便回退。
+1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M1。保留旧 PPAM 以便回退。
 2. 如从 GitHub 新下载源码，请在项目目录运行 python build.py --prepare。本机已生成 build 下的 GBK 文件。新建空白演示文稿，Alt+F11，Ctrl+M 依次导入 build/JTEvents.cls、build/JTCore.bas。不要导入根目录 UTF-8 文件。
-3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M1.pptm，关闭这份文稿。不要复用旧母稿。
-4. 在项目目录执行 python build.py build/source-M1.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
-5. 在上述加载项窗口添加 build/ppt-efficient-tools-M1.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M1，重新勾选 M01。
+3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M11.pptm，关闭这份文稿。不要复用旧母稿。
+4. 在项目目录执行 python build.py build/source-M11.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
+5. 在上述加载项窗口添加 build/ppt-efficient-tools-M11.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M11，重新勾选 M1。
 
 ## 操作
 
@@ -18,7 +18,7 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M1 尚�
 
 ## 实测清单
 
-安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M1-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
+安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M11-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
 
 | 页 | 操作 | 预期 |
 | --- | --- | --- |
@@ -32,3 +32,15 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M1 尚�
 | 任意 | 修改后手动移动目标再恢复。另起一轮测试 Ctrl+Z | 冲突时拒绝覆盖。记录原生撤销是否整批生效 |
 
 按 PRD 第 7 节另测启动速度。没有实测结果前保持验收项未勾选。
+
+## 第六页测试
+
+每轮从初始位置开始，先恢复自动基准，再按 Ctrl 逐个点选。以下为左边坐标，单位 mm。若操作方向超出页面，整批取消。
+
+| 选择顺序 | 边缘布局 | 预期 |
+| --- | --- | --- |
+| A、B、C | 吸附到基准 → 左侧 | C 固定，B 到 130，A 到 110 |
+| A、B、C | 吸附到首选 → 右侧 | A 固定，B 到 80，C 到 110 |
+| A、C | 延伸到基准 → 右侧 | A 左边仍为 60，宽度变成 140，C 不动 |
+
+吸附保持另一轴坐标，多个对象沿点选顺序从固定端依次排列。手动基准只支持单目标吸附。单边延伸仅扩大矩形或关闭自动调整的文本框，不压缩也不改变图片比例。每项均可用恢复按钮回退。功能区自动状态显示最后点选对象，「吸附到首选」单次以首个对象为准。

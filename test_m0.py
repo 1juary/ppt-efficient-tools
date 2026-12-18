@@ -49,11 +49,15 @@ def sample():
     label.name = 'I'
     label.text = 'I  Text'
     label.text_frame.auto_size = MSO_AUTO_SIZE.NONE
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_textbox(Mm(10),Mm(10),Mm(290),Mm(15)).text = 'Snap: A, B, C   /   Extend A to C'
+    for args in [('A',60,50,20,15),('B',105,50,30,15),('C',160,50,40,15)]:
+        rect(slide,*args)
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M1-test.pptx'
+    file = OUT/'M11-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==5
+    assert len(slides)==6
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -62,10 +66,14 @@ def sample():
                                     (list(slides[3].shapes)[4:7],'top','height',20)]:
         space = getattr(objs[-1],axis)+getattr(objs[-1],size)-getattr(objs[0],axis)
         assert space-sum(getattr(o,size) for o in objs)==2*Mm(expected)
+    a,b,c = list(slides[5].shapes)[1:]
+    assert c.left-b.width-a.width == Mm(110)
+    assert a.left+a.width+b.width == Mm(110)
+    assert c.left+c.width-a.left == Mm(140)
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     commands = [e.get('id') for e in root.iter() if e.get('onAction')=='JTCommand']
-    assert len(set(commands))==14
+    assert len(set(commands))==26
     assert all('"'+key+'"' in code for key in commands)
 
 def test_package():

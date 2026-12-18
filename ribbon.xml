@@ -28,6 +28,26 @@
    <button id="jtPaste" label="粘贴位置" onAction="JTCommand"/>
    <labelControl id="jtPos" getLabel="JTPositionLabel"/>
   </group>
+  <group id="jtEdges" label="边缘布局">
+   <menu id="jtMenuSnap" label="吸附到基准">
+    <button id="jtSnapL" label="左侧" onAction="JTCommand"/>
+    <button id="jtSnapR" label="右侧" onAction="JTCommand"/>
+    <button id="jtSnapT" label="上侧" onAction="JTCommand"/>
+    <button id="jtSnapB" label="下侧" onAction="JTCommand"/>
+   </menu>
+   <menu id="jtMenuFirst" label="吸附到首选">
+    <button id="jtFirstL" label="左侧" onAction="JTCommand"/>
+    <button id="jtFirstR" label="右侧" onAction="JTCommand"/>
+    <button id="jtFirstT" label="上侧" onAction="JTCommand"/>
+    <button id="jtFirstB" label="下侧" onAction="JTCommand"/>
+   </menu>
+   <menu id="jtMenuExtend" label="延伸到基准">
+    <button id="jtExtendL" label="左侧" onAction="JTCommand"/>
+    <button id="jtExtendR" label="右侧" onAction="JTCommand"/>
+    <button id="jtExtendT" label="上侧" onAction="JTCommand"/>
+    <button id="jtExtendB" label="下侧" onAction="JTCommand"/>
+   </menu>
+  </group>
   <group id="jtGroup5" label="恢复">
    <button id="jtUndo" label="恢复上次操作" onAction="JTRestore"/>
   </group>
