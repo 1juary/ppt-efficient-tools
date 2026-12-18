@@ -9,6 +9,8 @@ Private Type Frame
     locked As Long
     title As String
     kind As Long
+    angle As Single
+    depth As Long
     cl As Single
     cr As Single
     ct As Single
@@ -22,6 +24,7 @@ Private oldFrames() As Frame, newFrames() As Frame
 Private clipDoc As Presentation
 Private clipX As Single, clipY As Single
 Private caption As String
+Private layerOrder As String
 
 Private previousIds As Collection
 Private automaticId As Long
@@ -61,6 +64,7 @@ Public Sub JTReset()
     Set doc = Nothing
     refId = 0
     countSaved = 0
+    layerOrder = ""
     Erase oldFrames
     Erase newFrames
     StatusText "自动：请逐张点选"
@@ -105,15 +109,16 @@ lost:
     JTReset
 End Sub
 
-Private Sub ValidateObject(ByVal s As Shape)
+Private Sub ValidateObject(ByVal s As Shape, Optional ByVal allowRotation As Boolean = False)
     Dim ok As Boolean
     ok = s.Type = msoPicture Or s.Type = msoTextBox
     If s.Type = msoAutoShape Then ok = s.AutoShapeType = msoShapeRectangle
-    Require ok And s.Rotation = 0, "仅支持未旋转的图片、矩形和文本框。"
+    Require ok, "仅支持图片、矩形和文本框。"
+    Require allowRotation Or s.Rotation = 0, "请先将对象旋转角度归零。"
     Require s.Width > 0 And s.Height > 0, "对象尺寸无效。"
 End Sub
 
-Private Function SelectedObjects(ByVal pg As Slide) As ShapeRange
+Private Function SelectedObjects(ByVal pg As Slide, Optional ByVal allowRotation As Boolean = False) As ShapeRange
     Dim s As Shape, topShape As Shape
     With ActiveWindow.Selection
         Require .Type = ppSelectionShapes, "请先选中对象。"
@@ -122,7 +127,7 @@ Private Function SelectedObjects(ByVal pg As Slide) As ShapeRange
         For Each s In .ShapeRange
             Set topShape = Lookup(pg, s.Id)
             Require Not (topShape Is Nothing), "请选中本页独立对象。"
-            ValidateObject s
+            ValidateObject s, allowRotation
         Next
     End With
 End Function
@@ -213,6 +218,8 @@ Private Sub Capture(ByVal s As Shape, ByRef f As Frame)
     f.h = s.Height
     f.locked = s.LockAspectRatio
     f.kind = s.Type
+    f.angle = s.Rotation
+    f.depth = s.ZOrderPosition
     If s.Type = msoPicture Then
         With s.PictureFormat
             f.cl = .CropLeft
@@ -225,6 +232,7 @@ End Sub
 
 Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
     If s.Type <> f.kind Then Exit Function
+    If Abs(s.Rotation - f.angle) > 0.005 Then Exit Function
     If s.Type = msoPicture Then
         With s.PictureFormat
             If Abs(.CropLeft - f.cl) + Abs(.CropRight - f.cr) + Abs(.CropTop - f.ct) + Abs(.CropBottom - f.cb) > 0.02 Then Exit Function
@@ -250,6 +258,7 @@ Private Sub ApplyFrame(ByVal s As Shape, ByRef f As Frame)
         s.Height = f.h
     End If
     If s.LockAspectRatio <> f.locked Then s.LockAspectRatio = f.locked
+    If Abs(s.Rotation - f.angle) > 0.005 Then s.Rotation = f.angle
     If s.Left <> f.x Then s.Left = f.x
     If s.Top <> f.y Then s.Top = f.y
     Require Matches(s, f), "写入校验失败。"
@@ -472,6 +481,7 @@ Public Sub JTCommand(ByVal control As Office.IRibbonControl)
         oldFrames(i) = a(i)
         newFrames(i) = b(i)
     Next
+    layerOrder = ""
     countSaved = n
     Exit Sub
 failed:
@@ -488,11 +498,185 @@ Public Sub JTRestore(ByVal control As Office.IRibbonControl)
     For i = 1 To countSaved
         Set items(i) = Lookup(pg, newFrames(i).sid)
         Require Not (items(i) Is Nothing), "对象已删除，取消恢复。"
-        ValidateObject items(i)
+        ValidateObject items(i), True
         Require Matches(items(i), newFrames(i)), "对象已变化，取消恢复。"
     Next
-    ExecuteBatch items, newFrames, oldFrames, countSaved
+    If Len(layerOrder) > 0 Then
+        Require PageOrder(pg) = layerOrder, "图层顺序或页面对象已变化，取消恢复。"
+        RunLayers items, newFrames, oldFrames, countSaved
+        layerOrder = ""
+    Else
+        ExecuteBatch items, newFrames, oldFrames, countSaved
+    End If
     countSaved = 0
+    Exit Sub
+failed:
+    MsgBox Err.Description, vbExclamation, "Juary"
+End Sub
+
+Private Function PageOrder(ByVal pg As Slide) As String
+    Dim i As Long, key As String
+    For i = 1 To pg.Shapes.Count
+        key = key & "/" & CStr(pg.Shapes(i).Id)
+    Next
+    PageOrder = key
+End Function
+
+Private Sub MoveDepth(ByVal obj As Shape, ByVal goal As Long)
+    Dim current As Long, delta As Long
+    current = obj.ZOrderPosition
+    Do While current <> goal
+        delta = Sgn(goal - current)
+        If delta > 0 Then
+            obj.ZOrder msoBringForward
+        Else
+            obj.ZOrder msoSendBackward
+        End If
+        Require obj.ZOrderPosition = current + delta, "无法移动图层：" & obj.Name
+        current = obj.ZOrderPosition
+    Loop
+End Sub
+
+Private Sub SetDepths(ByRef items() As Shape, ByRef dest() As Frame, ByVal n As Long)
+    Dim i As Long
+    For i = 1 To n
+        If items(i).ZOrderPosition > dest(i).depth Then MoveDepth items(i), dest(i).depth
+    Next
+    For i = n To 1 Step -1
+        If items(i).ZOrderPosition < dest(i).depth Then MoveDepth items(i), dest(i).depth
+    Next
+    For i = 1 To n
+        Require items(i).ZOrderPosition = dest(i).depth, "图层位置校验失败。"
+    Next
+End Sub
+
+Private Sub RunLayers(ByRef items() As Shape, ByRef original() As Frame, ByRef dest() As Frame, ByVal n As Long)
+    Dim reason As String
+    Application.StartNewUndoEntry
+    On Error GoTo failed
+    SetDepths items, dest, n
+    Exit Sub
+failed:
+    reason = Err.Description
+    On Error Resume Next
+    Err.Clear
+    SetDepths items, original, n
+    If Err.Number <> 0 Then reason = reason & vbCrLf & "图层未完全恢复，请检查选择窗格。"
+    On Error GoTo 0
+    Err.Raise vbObjectError + 503, "Juary", reason
+End Sub
+
+Private Sub PlanLayers(ByRef b() As Frame, ByVal n As Long, ByVal total As Long, ByVal op As String)
+    Dim i As Long, limit As Long
+    If op = "jtFront" Or op = "jtForward" Then
+        limit = total
+        For i = n To 1 Step -1
+            If op = "jtFront" Then
+                b(i).depth = limit
+            ElseIf b(i).depth < limit Then
+                b(i).depth = b(i).depth + 1
+            End If
+            limit = b(i).depth - 1
+        Next
+    Else
+        limit = 1
+        For i = 1 To n
+            If op = "jtBack" Then
+                b(i).depth = limit
+            ElseIf b(i).depth > limit Then
+                b(i).depth = b(i).depth - 1
+            End If
+            limit = b(i).depth + 1
+        Next
+    End If
+End Sub
+
+Private Sub PlanAngle(ByRef f As Frame, ByVal op As String, ByVal degrees As Double)
+    Dim radians As Double, halfW As Double, halfH As Double, cx As Double, cy As Double
+    If op = "jtLeft90" Then degrees = f.angle - 90
+    If op = "jtRight90" Then degrees = f.angle + 90
+    f.angle = degrees - 360# * Int(degrees / 360#)
+    If f.angle >= 359.999 Then f.angle = 0
+    radians = f.angle * 4# * Atn(1#) / 180#
+    halfW = (Abs(Cos(radians)) * f.w + Abs(Sin(radians)) * f.h) / 2#
+    halfH = (Abs(Sin(radians)) * f.w + Abs(Cos(radians)) * f.h) / 2#
+    cx = f.x + f.w / 2#
+    cy = f.y + f.h / 2#
+    Require cx >= halfW - 0.001 And cy >= halfH - 0.001 And _
+        cx + halfW <= doc.PageSetup.SlideWidth + 0.001 And cy + halfH <= doc.PageSetup.SlideHeight + 0.001, _
+        f.title & " 旋转后越界，整批取消。"
+End Sub
+
+Public Sub JTArrange(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim op As String, textValue As String, degrees As Double, layers As Boolean
+    Dim pg As Slide, targets As ShapeRange, items() As Shape, obj As Shape
+    Dim a() As Frame, b() As Frame, i As Long, n As Long, changed As Boolean
+    op = control.Id
+    If op = "jtPane" Then
+        On Error GoTo paneFailed
+        Application.CommandBars.ExecuteMso "SelectionPane"
+        Exit Sub
+    End If
+    JTCheckPage
+    Set pg = CurrentSlide()
+    Set targets = SelectedObjects(pg, True)
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    Select Case op
+        Case "jtFront", "jtForward", "jtBackward", "jtBack"
+            layers = True
+        Case "jtAngle"
+            textValue = Trim$(InputBox("输入绝对角度，正数顺时针，负数逆时针。", "指定角度", "30"))
+            If Len(textValue) = 0 Then Exit Sub
+            Require IsNumeric(textValue), "请输入数字。"
+            degrees = CDbl(textValue)
+            Require Abs(degrees) <= 360, "请输入 -360 到 360 之间的角度。"
+        Case "jtLeft90", "jtRight90", "jtResetAngle"
+            degrees = 0
+        Case Else
+            Exit Sub
+    End Select
+    ReDim items(1 To targets.Count), a(1 To targets.Count), b(1 To targets.Count)
+    For Each obj In targets
+        Require obj.Id <> refId, "选区包含手动锁定的基准，请先恢复自动基准。"
+        n = n + 1
+        i = n
+        If layers Then
+            Do While i > 1
+                If items(i - 1).ZOrderPosition < obj.ZOrderPosition Then Exit Do
+                Set items(i) = items(i - 1)
+                i = i - 1
+            Loop
+        End If
+        Set items(i) = obj
+    Next
+    For i = 1 To n
+        Capture items(i), a(i)
+        Capture items(i), b(i)
+        If Not layers Then PlanAngle b(i), op, degrees
+    Next
+    If layers Then PlanLayers b, n, pg.Shapes.Count, op
+    For i = 1 To n
+        If b(i).depth <> a(i).depth Or Abs(b(i).angle - a(i).angle) > 0.005 Then changed = True
+    Next
+    If Not changed Then Exit Sub
+    If layers Then
+        RunLayers items, a, b, n
+        layerOrder = PageOrder(pg)
+    Else
+        ExecuteBatch items, a, b, n
+        layerOrder = ""
+    End If
+    ReDim oldFrames(1 To n), newFrames(1 To n)
+    For i = 1 To n
+        oldFrames(i) = a(i)
+        newFrames(i) = b(i)
+    Next
+    countSaved = n
+    Exit Sub
+paneFailed:
+    MsgBox "请按 Alt+F10 打开选择窗格。", vbInformation, "Juary"
     Exit Sub
 failed:
     MsgBox Err.Description, vbExclamation, "Juary"

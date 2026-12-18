@@ -48,6 +48,19 @@
     <button id="jtExtendB" label="下侧" onAction="JTCommand"/>
    </menu>
   </group>
+  <group id="jtLayers" label="图层">
+   <button id="jtPane" label="选择窗格" onAction="JTArrange"/>
+   <button id="jtForward" label="上移一层" onAction="JTArrange"/>
+   <button id="jtBackward" label="下移一层" onAction="JTArrange"/>
+   <button id="jtFront" label="置于顶层" onAction="JTArrange"/>
+   <button id="jtBack" label="置于底层" onAction="JTArrange"/>
+  </group>
+  <group id="jtRotate" label="旋转">
+   <button id="jtLeft90" label="左转 90°" onAction="JTArrange"/>
+   <button id="jtRight90" label="右转 90°" onAction="JTArrange"/>
+   <button id="jtResetAngle" label="角度归零" onAction="JTArrange"/>
+   <button id="jtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
+  </group>
   <group id="jtGroup5" label="恢复">
    <button id="jtUndo" label="恢复上次操作" onAction="JTRestore"/>
   </group>

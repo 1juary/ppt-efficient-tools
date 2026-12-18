@@ -1,14 +1,16 @@
-# ppt-efficient-tools · M1.1 试用版
+# ppt-efficient-tools · M1.2 试用版
 
-Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M11 尚待 VBA 编译和实机验收。仅在副本上测试。
+Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M12 尚待 VBA 编译和实机验收。仅在副本上测试。
 
-## 从 M1 升级
+## 从 M11-R2 升级
 
-1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M1。保留旧 PPAM 以便回退。
+已生成安装包时只做第 1、5 步。第 2 至 4 步供手动构建使用。有本机 M1 母稿 build/source-M1.pptm 时，也可安装 olefile、pywin32 后运行 python build.py --prepare 和 python build_offline.py。离线打包复用原有事件类，校验内容不一致时停止。
+
+1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M11-R2。保留旧 PPAM 以便回退。
 2. 如从 GitHub 新下载源码，请在项目目录运行 python build.py --prepare。本机已生成 build 下的 GBK 文件。新建空白演示文稿，Alt+F11，Ctrl+M 依次导入 build/JTEvents.cls、build/JTCore.bas。不要导入根目录 UTF-8 文件。
-3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M11.pptm，关闭这份文稿。不要复用旧母稿。
-4. 在项目目录执行 python build.py build/source-M11.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
-5. 在上述加载项窗口添加 build/ppt-efficient-tools-M11.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M11，重新勾选 M1。
+3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M12.pptm，关闭这份文稿。不要复用旧母稿。
+4. 在项目目录执行 python build.py build/source-M12.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
+5. 在上述加载项窗口添加 build/ppt-efficient-tools-M12.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M12，重新勾选 M11-R2。
 
 ## 操作
 
@@ -18,7 +20,7 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M11 尚
 
 ## 实测清单
 
-安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M11-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
+安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M12-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
 
 | 页 | 操作 | 预期 |
 | --- | --- | --- |
@@ -44,3 +46,10 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M11 尚
 | A、C | 延伸到基准 → 右侧 | A 左边仍为 60，宽度变成 140，C 不动 |
 
 吸附保持另一轴坐标，多个对象沿点选顺序从固定端依次排列。手动基准只支持单目标吸附。单边延伸仅扩大矩形或关闭自动调整的文本框，不压缩也不改变图片比例。每项均可用恢复按钮回退。功能区自动状态显示最后点选对象，「吸附到首选」单次以首个对象为准。
+
+## M1.2 实测
+
+新命令针对全部选中对象，手动锁定基准时请先恢复自动基准。图层和旋转支持旋转过的嵌入图、矩形和文本框。旧版排版命令仍需先归零。仅在副本试验，勿同时启用多个版本。
+
+- 第 7 页从底到顶 A B C D。选 A 和 C 置顶，结果 B D A C。恢复后选 A 和 C 上移一层，结果 B A D C。选择窗格从上往下显示的顺序与此相反。若此后手动调整图层或增删对象，插件拒绝覆盖。
+- 第 8 页选 A 和 B 输入 30，两者绕各自中心顺时针旋转 30°。再右转 90° 到 120°，恢复应回到 30°。归零后选择 A 和 C 右转 90°，C 会越界，两者均应保持原状。角度按矩形外框计算，不含阴影、描边和发光。

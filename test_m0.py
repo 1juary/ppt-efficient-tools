@@ -53,11 +53,22 @@ def sample():
     slide.shapes.add_textbox(Mm(10),Mm(10),Mm(290),Mm(15)).text = 'Snap: A, B, C   /   Extend A to C'
     for args in [('A',60,50,20,15),('B',105,50,30,15),('C',160,50,40,15)]:
         rect(slide,*args)
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_textbox(Mm(15),Mm(10),Mm(285),Mm(16)).text = '07   Layers    /    Select A + C, bring to front, then restore'
+    for i,color in enumerate([(37,75,115),(18,131,121),(205,100,49),(107,82,145)]):
+        rect(slide,chr(65+i),35+52*i,40+14*i,92,68)
+        slide.shapes[-1].fill.fore_color.rgb = RGBColor(*color)
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.shapes.add_textbox(Mm(15),Mm(10),Mm(290),Mm(16)).text = '08   Rotation    /    A + B: 30 degrees     C: overflow at 90'
+    rect(slide,'A',45,76,72,26)
+    rect(slide,'B',160,60,32,58)
+    rect(slide,'C',265,155,50,18)
+    slide.shapes[-1].fill.fore_color.rgb = RGBColor(195,83,36)
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M11-test.pptx'
+    file = OUT/'M12-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==6
+    assert len(slides)==8
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -70,9 +81,14 @@ def sample():
     assert c.left-b.width-a.width == Mm(110)
     assert a.left+a.width+b.width == Mm(110)
     assert c.left+c.width-a.left == Mm(140)
+    assert [o.name for o in slides[6].shapes][1:]==list('ABCD')
+    c=slides[7].shapes[-1]
+    assert c.top+(c.height+c.width)/2>deck.slide_height
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     commands = [e.get('id') for e in root.iter() if e.get('onAction')=='JTCommand']
+    extra = [e.get('id') for e in root.iter() if e.get('onAction')=='JTArrange']
+    assert len(set(extra))==9 and all('"'+k+'"' in code for k in extra)
     assert len(set(commands))==26
     assert all('"'+key+'"' in code for key in commands)
 
