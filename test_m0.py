@@ -101,11 +101,16 @@ def sample():
     slide=deck.slides.add_slide(deck.slide_layouts[6])
     fixture(slide)
     rect(slide,'11   No independent text boxes',18,48,140,48)
+    slide=deck.slides.add_slide(deck.slide_layouts[6])
+    rect(slide,'12   AutoFit    /    Ctrl+A',18,10,284,20)
+    box(slide,'A',18,44,68,40,'AX650A  |  1952 × 1944  |  30 FPS')
+    box(slide,'B',18,102,164,42,'EVT1.1\nCamera module')
+    rect(slide,'Keep unchanged',219,103,83,28)
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M13-test.pptx'
+    file = OUT/'M131-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==11
+    assert len(slides)==12
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -127,12 +132,18 @@ def sample():
         assert any(o.has_table for o in objs) and any(o.shape_type==MSO_SHAPE_TYPE.PICTURE for o in objs)
         assert any(o.has_text_frame and o.shape_type==MSO_SHAPE_TYPE.AUTO_SHAPE for o in objs)
     assert len(slides[9].shapes[3].text_frame.paragraphs)==3
+    sample_boxes=[o for o in slides[11].shapes if o.shape_type==MSO_SHAPE_TYPE.TEXT_BOX]
+    assert len(sample_boxes)==2 and all(o.text_frame.word_wrap for o in sample_boxes)
+    assert len(sample_boxes[1].text_frame.paragraphs)==2
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
+    fitmenu=next(e for e in root.iter() if e.get('id')=='jtFitMenu')
+    assert [b.get('id') for b in fitmenu]==['jtFixed','jtGrow','jtFitBoth','jtShrink','jtWrapOn','jtWrapOff']
+    assert 'f.wrapState = .WordWrap' in code and 's.TextFrame2.WordWrap = f.wrapState' in code
     commands = [e.get('id') for e in root.iter() if e.get('onAction')=='JTCommand']
     extra = [e.get('id') for e in root.iter() if e.get('onAction')=='JTArrange']
     textkeys=[e.get('id') for e in root.iter() if e.get('onAction')=='JTText']
-    assert len(set(textkeys))==9 and all('"'+k+'"' in code for k in textkeys)
+    assert len(set(textkeys))==12 and all('"'+k+'"' in code for k in textkeys)
     assert 'SelectedObjects(' not in code.split('Public Sub JTText(')[1].split('End Sub')[0]
     assert len(set(extra))==9 and all('"'+k+'"' in code for k in extra)
     assert len(set(commands))==26

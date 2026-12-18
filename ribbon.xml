@@ -64,9 +64,12 @@
   <group id="jtBoxes" label="文本框">
    <button id="jtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>
    <menu id="jtFitMenu" label="自动调整">
-    <button id="jtFixed" label="固定框大小" onAction="JTText"/>
-    <button id="jtGrow" label="根据文字调整框" onAction="JTText"/>
+    <button id="jtFixed" label="关闭自动调整" screentip="保留换行设置，可手动改变框大小" onAction="JTText"/>
+    <button id="jtGrow" label="自适应高度" screentip="开启自动换行，按现有宽度调整高度" onAction="JTText"/>
+    <button id="jtFitBoth" label="自适应宽高" screentip="关闭自动换行，保留手动换行和内边距" onAction="JTText"/>
     <button id="jtShrink" label="溢出时缩小文字" onAction="JTText"/>
+    <button id="jtWrapOn" label="开启自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
+    <button id="jtWrapOff" label="关闭自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
    </menu>
    <menu id="jtMarginMenu" label="内边距">
     <button id="jtZero" label="四边清零" onAction="JTText"/>

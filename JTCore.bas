@@ -13,6 +13,7 @@ Private Type Frame
     depth As Long
     textMode As Boolean
     fit As Long
+    wrapState As Long
     ml As Single
     mr As Single
     mt As Single
@@ -246,7 +247,7 @@ Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
     If s.Type <> f.kind Then Exit Function
     If f.textMode Then
         With s.TextFrame2
-            If .AutoSize <> f.fit Or .TextRange.Text <> f.body Then Exit Function
+            If .AutoSize <> f.fit Or .WordWrap <> f.wrapState Or .TextRange.Text <> f.body Then Exit Function
             If Abs(.MarginLeft - f.ml) + Abs(.MarginRight - f.mr) + Abs(.MarginTop - f.mt) + Abs(.MarginBottom - f.mb) > 0.04 Then Exit Function
         End With
     End If
@@ -262,7 +263,10 @@ Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
 End Function
 
 Private Sub ApplyFrame(ByVal s As Shape, ByRef f As Frame)
-    If f.textMode Then s.TextFrame2.AutoSize = msoAutoSizeNone
+    If f.textMode Then
+        s.TextFrame2.AutoSize = msoAutoSizeNone
+        s.TextFrame2.WordWrap = f.wrapState
+    End If
     If s.Type = msoPicture Then
         With s.PictureFormat
             If Abs(.CropLeft - f.cl) > 0.001 Then .CropLeft = f.cl
@@ -727,6 +731,7 @@ Private Sub ReadBox(ByVal obj As Shape, ByRef f As Frame)
     f.textMode = True
     With obj.TextFrame2
         f.fit = .AutoSize
+        f.wrapState = .WordWrap
         f.ml = .MarginLeft
         f.mr = .MarginRight
         f.mt = .MarginTop
@@ -802,7 +807,16 @@ Private Sub FormatBoxes(ByRef boxes() As Shape, ByVal n As Long, ByVal op As Str
         With boxes(i).TextFrame2
             Select Case op
                 Case "jtFixed": .AutoSize = msoAutoSizeNone
-                Case "jtGrow": .AutoSize = msoAutoSizeShapeToFitText
+                Case "jtGrow", "jtFitBoth"
+                    .AutoSize = msoAutoSizeNone
+                    If op = "jtGrow" Then
+                        .WordWrap = msoTrue
+                    Else
+                        .WordWrap = msoFalse
+                    End If
+                    .AutoSize = msoAutoSizeShapeToFitText
+                Case "jtWrapOn": .WordWrap = msoTrue
+                Case "jtWrapOff": .WordWrap = msoFalse
                 Case "jtShrink": .AutoSize = msoAutoSizeTextToFitShape
                 Case "jtZero", "jtDefault", "jtMargins"
                     mode = .AutoSize
@@ -816,7 +830,15 @@ Private Sub FormatBoxes(ByRef boxes() As Shape, ByVal n As Long, ByVal op As Str
         End With
         ReadBox boxes(i), b(i)
         Require b(i).body = a(i).body, "文字发生变化，取消处理。"
-        If op = "jtGrow" Or b(i).w <> a(i).w Or b(i).h <> a(i).h Then CheckBoxBounds boxes(i)
+        Select Case op
+            Case "jtGrow", "jtFitBoth"
+                Require b(i).fit = msoAutoSizeShapeToFitText, "无法应用自适应模式。"
+                Require b(i).wrapState = IIf(op = "jtGrow", msoTrue, msoFalse), "换行状态未生效。"
+            Case "jtWrapOn", "jtWrapOff"
+                Require b(i).fit = a(i).fit, "自动调整模式发生变化，已取消。"
+                Require b(i).wrapState = IIf(op = "jtWrapOn", msoTrue, msoFalse), "换行状态未生效。"
+        End Select
+        If op = "jtGrow" Or op = "jtFitBoth" Or b(i).w <> a(i).w Or b(i).h <> a(i).h Then CheckBoxBounds boxes(i)
     Next
     On Error GoTo 0
     ReDim oldFrames(1 To n), newFrames(1 To n)
