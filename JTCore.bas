@@ -101,7 +101,7 @@ Public Sub JTReset()
 End Sub
 
 Private Sub Require(ByVal ok As Boolean, ByVal reason As String)
-    If Not ok Then Err.Raise vbObjectError + 501, "Juary", reason
+    If Not ok Then Err.Raise vbObjectError + 501, "排版工具", reason
 End Sub
 
 Private Function CurrentSlide() As Slide
@@ -237,7 +237,7 @@ Public Sub JTReference(ByVal control As Office.IRibbonControl)
     End With
     Exit Sub
 failed:
-    MsgBox Err.Description, vbInformation, "Juary"
+    MsgBox Err.Description, vbInformation, "排版工具"
 End Sub
 
 Private Sub Capture(ByVal s As Shape, ByRef f As Frame)
@@ -335,7 +335,7 @@ failed:
     For i = i To 1 Step -1
         If Not RollBackOne(items(i), before(i)) Then reason = reason & vbCrLf & "未恢复 " & before(i).title
     Next
-    Err.Raise vbObjectError + 502, "Juary", reason
+    Err.Raise vbObjectError + 502, "排版工具", reason
 End Sub
 
 Private Sub Spread(ByRef b() As Frame, ByVal n As Long, ByVal horizontal As Boolean)
@@ -536,7 +536,7 @@ Public Sub JTCommand(ByVal control As Office.IRibbonControl)
     countSaved = n
     Exit Sub
 failed:
-    MsgBox Err.Description, vbExclamation, "Juary"
+    MsgBox Err.Description, vbExclamation, "排版工具"
 End Sub
 
 Public Sub JTRestore(ByVal control As Office.IRibbonControl)
@@ -566,7 +566,7 @@ Public Sub JTRestore(ByVal control As Office.IRibbonControl)
     countSaved = 0
     Exit Sub
 failed:
-    MsgBox Err.Description, vbExclamation, "Juary"
+    MsgBox Err.Description, vbExclamation, "排版工具"
 End Sub
 
 Private Function PageOrder(ByVal pg As Slide) As String
@@ -618,7 +618,7 @@ failed:
     SetDepths items, original, n
     If Err.Number <> 0 Then reason = reason & vbCrLf & "图层未完全恢复，请检查选择窗格。"
     On Error GoTo 0
-    Err.Raise vbObjectError + 503, "Juary", reason
+    Err.Raise vbObjectError + 503, "排版工具", reason
 End Sub
 
 Private Sub PlanLayers(ByRef b() As Frame, ByVal n As Long, ByVal total As Long, ByVal op As String)
@@ -732,10 +732,10 @@ Public Sub JTArrange(ByVal control As Office.IRibbonControl)
     countSaved = n
     Exit Sub
 paneFailed:
-    MsgBox "请按 Alt+F10 打开选择窗格。", vbInformation, "Juary"
+    MsgBox "请按 Alt+F10 打开选择窗格。", vbInformation, "排版工具"
     Exit Sub
 failed:
-    MsgBox Err.Description, vbExclamation, "Juary"
+    MsgBox Err.Description, vbExclamation, "排版工具"
 End Sub
 
 Private Sub ClearTextCopies()
@@ -873,7 +873,7 @@ failed:
     For i = i To 1 Step -1
         If Not RollBackOne(boxes(i), a(i)) Then reason = reason & vbCrLf & "未恢复：" & a(i).title
     Next
-    Err.Raise vbObjectError + 510, "Juary", reason
+    Err.Raise vbObjectError + 510, "排版工具", reason
 End Sub
 
 Public Sub JTText(ByVal control As Office.IRibbonControl)
@@ -908,7 +908,7 @@ Public Sub JTText(ByVal control As Office.IRibbonControl)
     Exit Sub
 failed:
     textBusy = False
-    MsgBox Err.Description, vbInformation, "Juary"
+    MsgBox Err.Description, vbInformation, "排版工具"
 End Sub
 
 Private Sub RestoreTextCopies(ByVal pg As Slide)
@@ -922,7 +922,7 @@ Private Sub RestoreTextCopies(ByVal pg As Slide)
     For Each obj In originals
         Require obj.Visible = msoFalse, "原文本框状态已变化，取消恢复。"
     Next
-    If MsgBox("恢复将删除拆合结果，包括后续格式修改，并重新显示原文本框。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    If MsgBox("恢复将删除拆合结果，包括后续格式修改，并重新显示原文本框。继续吗？", vbOKCancel, "排版工具") <> vbOK Then Exit Sub
     Application.StartNewUndoEntry
     For Each obj In originals
         obj.Visible = msoTrue
@@ -956,7 +956,7 @@ Private Sub TransformBoxes(ByRef boxes() As Shape, ByVal n As Long, ByVal op As 
         Require src.Count > 0, "未找到多段文本框。按 Enter 分段，Shift+Enter 不拆分。"
         msg = "将 " & src.Count & " 个多段文本框按段落拆分。"
     End If
-    If MsgBox(msg & vbCrLf & "原框会隐藏并保存在文稿中，可在选择窗格重新显示。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    If MsgBox(msg & vbCrLf & "原框会隐藏并保存在文稿中，可在选择窗格重新显示。继续吗？", vbOKCancel, "排版工具") <> vbOK Then Exit Sub
     Application.StartNewUndoEntry
     textBusy = True
     On Error GoTo failed
@@ -1027,7 +1027,7 @@ failed:
     Next
     textBusy = False
     On Error GoTo 0
-    Err.Raise vbObjectError + 511, "Juary", reason
+    Err.Raise vbObjectError + 511, "排版工具", reason
 End Sub
 
 Private Sub ClearPasteBatch()
@@ -1073,7 +1073,7 @@ Private Sub UndoPasteBatch()
         Require (obj Is remembered), "对象身份已变化，取消撤回。"
         Require Matches(obj, pasteFrames(i)), "副本已改变，取消撤回。"
     Next
-    If MsgBox("将删除上次原位粘贴的 " & pasteItems.Count & " 个副本，包括后续样式修改。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+    If MsgBox("将删除上次原位粘贴的 " & pasteItems.Count & " 个副本，包括后续样式修改。继续吗？", vbOKCancel, "排版工具") <> vbOK Then Exit Sub
     Application.StartNewUndoEntry
     For i = pasteItems.Count To 1 Step -1
         pasteItems(i).Delete
@@ -1098,7 +1098,7 @@ Private Sub PasteToPages()
     End If
     Require pages.Count > 0, "请先选择目标页。"
     If pages.Count > 1 Then
-        If MsgBox("将向选中的 " & pages.Count & " 页各粘贴 " & copyCount & " 个对象，包含选区中的源页。继续吗？", vbOKCancel, "Juary") <> vbOK Then Exit Sub
+        If MsgBox("将向选中的 " & pages.Count & " 页各粘贴 " & copyCount & " 个对象，包含选区中的源页。继续吗？", vbOKCancel, "排版工具") <> vbOK Then Exit Sub
     End If
     ReDim state(1 To pages.Count * copyCount)
     ReDim sorted(1 To copyCount)
@@ -1160,7 +1160,7 @@ failed:
     Next
     On Error GoTo 0
     If missed > 0 Then reason = reason & vbCrLf & "未能清理的副本数：" & missed
-    Err.Raise vbObjectError + 514, "Juary", reason
+    Err.Raise vbObjectError + 514, "排版工具", reason
 End Sub
 
 Public Sub JTClipboard(ByVal control As Office.IRibbonControl)
@@ -1174,7 +1174,7 @@ Public Sub JTClipboard(ByVal control As Office.IRibbonControl)
     End Select
     Exit Sub
 failed:
-    MsgBox Err.Description, vbExclamation, "Juary"
+    MsgBox Err.Description, vbExclamation, "排版工具"
 End Sub
 
 Private Function IsIconFace(ByVal face As String) As Boolean
@@ -1284,10 +1284,10 @@ Public Sub JTAllFonts(ByVal control As Office.IRibbonControl)
     If report.symbols > 0 Then msg = msg & vbCrLf & "保留符号字体片段 " & report.symbols & " 个。"
     If report.charts > 0 Then msg = msg & vbCrLf & "跳过图表 " & report.charts & " 个。"
     If report.errors > 0 Then msg = msg & vbCrLf & "异常 " & report.errors & " 处，首处：" & report.firstError
-    MsgBox msg & vbCrLf & "请检查换行和溢出。需要撤销时请立即按 Ctrl+Z。", vbInformation, "Juary"
+    MsgBox msg & vbCrLf & "请检查换行和溢出。需要撤销时请立即按 Ctrl+Z。", vbInformation, "排版工具"
     Exit Sub
 failed:
-    MsgBox Err.Description & vbCrLf & "如已发生修改，请检查并按需使用 Ctrl+Z。", vbExclamation, "Juary"
+    MsgBox Err.Description & vbCrLf & "如已发生修改，请检查并按需使用 Ctrl+Z。", vbExclamation, "排版工具"
 End Sub
 
 Private Function CanQuickGroup(ByVal obj As Shape) As Boolean
@@ -1362,5 +1362,5 @@ Public Sub JTQuickGroup(ByVal control As Office.IRibbonControl)
     Exit Sub
 failed:
     reason = Err.Description
-    MsgBox reason & vbCrLf & "如需撤销组合操作，请使用 Ctrl+Z。", vbInformation, "Juary"
+    MsgBox reason & vbCrLf & "如需撤销组合操作，请使用 Ctrl+Z。", vbInformation, "排版工具"
 End Sub

@@ -1,5 +1,5 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="JTLoad">
- <ribbon><tabs><tab id="jtTab" label="Juary">
+ <ribbon><tabs><tab id="jtTab" label="排版工具">
   <group id="jtGroup0" label="基准">
    <button id="jtRef" image="icojtRef" label="设为基准" onAction="JTReference"/>
    <button id="jtAuto" image="icojtAuto" label="自动基准" onAction="JTAuto"/>

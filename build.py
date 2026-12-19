@@ -24,7 +24,7 @@ def package(src, dst):
         rel = ET.fromstring(z.read('_rels/.rels'))
         if RIBBON in z.namelist() or any('ui/extensibility' in r.get('Type','') for r in rel):
             raise ValueError('Use a clean macro presentation without a Ribbon')
-        ET.SubElement(rel, '{%s}Relationship' % REL, Id='rIdJuaryM0', Type=UI, Target=RIBBON)
+        ET.SubElement(rel, '{%s}Relationship' % REL, Id='rIdLayoutTools', Type=UI, Target=RIBBON)
         types = ET.fromstring(z.read('[Content_Types].xml'))
         main = next(e for e in types if e.get('PartName') == '/ppt/presentation.xml')
         if main.get('ContentType') != 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml':
@@ -36,6 +36,11 @@ def package(src, dst):
         if not any(e.get('Extension','').lower()=='png' for e in types):
             types.insert(0, ET.Element('{%s}Default'%types.tag[1:].split('}')[0],Extension='png',ContentType='image/png'))
         changes = {'_rels/.rels':rel,'[Content_Types].xml':types}
+        if 'docProps/core.xml' in z.namelist():
+            core=ET.Element('cp:coreProperties',{'xmlns:cp':'http://schemas.openxmlformats.org/package/2006/metadata/core-properties','xmlns:dc':'http://purl.org/dc/elements/1.1/'})
+            ET.SubElement(core,'dc:title').text='排版工具'
+            ET.SubElement(core,'dc:creator').text='PPT Efficient Tools'
+            changes['docProps/core.xml']=core
         with ZipFile(dst,'w',ZIP_DEFLATED) as out:
             for name in z.namelist():
                 out.writestr(name, ET.tostring(changes[name], encoding='utf-8', xml_declaration=True)
@@ -53,14 +58,14 @@ if __name__ == '__main__':
     for name in ('JTCore.bas','JTEvents.cls'):
         source = (ROOT/name).read_text(encoding='utf-8-sig')
         (OUT/name).write_text(source, encoding='gbk')
-    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M144.pptm'
+    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M145.pptm'
     if sys.argv[1:] == ['--prepare']:
         sys.exit(0)
-    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm','source-m143.pptm'):
-        sys.exit('Old M0 source. Import updated modules into source-M144.pptm.')
+    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm','source-m143.pptm','source-m144.pptm'):
+        sys.exit('Old M0 source. Import updated modules into source-M145.pptm.')
     if len(sys.argv) == 1:
         from win32com.client import Dispatch
-        if src.exists(): raise FileExistsError("Move build/source-M144.pptm before rebuilding, or specify it explicitly")
+        if src.exists(): raise FileExistsError("Move build/source-M145.pptm before rebuilding, or specify it explicitly")
         app = Dispatch('PowerPoint.Application')
         deck = app.Presentations.Add(False)
         try:
@@ -71,6 +76,6 @@ if __name__ == '__main__':
             deck.Saved = True
             deck.Close()
     for ext in ('.pptm','.ppam'):
-        package(src, OUT/('ppt-efficient-tools-M144'+ext))
+        package(src, OUT/('ppt-efficient-tools-M145'+ext))
     print('Built in', OUT)
 

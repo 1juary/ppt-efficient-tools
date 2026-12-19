@@ -157,7 +157,7 @@ def sample():
     stream.seek(0)
     slide.shapes.add_picture(stream,Mm(218),Mm(60),Mm(80),Mm(40)).name='Independent picture'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M144-test.pptx'
+    file = OUT/'M145-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
     assert len(slides)==18
