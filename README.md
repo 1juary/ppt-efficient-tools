@@ -1,5 +1,7 @@
 # ppt-efficient-tools · M1.4.5 排版工具
 
+**[直接下载排版工具 M1.4.5（PPAM）](https://github.com/1juary/ppt-efficient-tools/raw/refs/heads/main/dist/ppt-efficient-tools-M145.ppam)**
+
 Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M145 尚待 VBA 编译和实机验收。仅在副本上测试。
 
 ## 从 M144 升级
