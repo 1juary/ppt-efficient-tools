@@ -1,98 +1,160 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="JTLoad">
- <ribbon><tabs><tab id="jtTab" label="排版工具">
-  <group id="jtGroup0" label="基准">
-   <button id="jtRef" image="icojtRef" label="设为基准" onAction="JTReference"/>
-   <button id="jtAuto" image="icojtAuto" label="自动基准" onAction="JTAuto"/>
-   <labelControl id="jtStatus" getLabel="JTStatus"/>
-  </group>
-  <group id="jtGroup1" label="尺寸">
-   <button id="jtWidth" image="icojtWidth" label="等宽" onAction="JTCommand"/>
-   <button id="jtHeight" image="icojtHeight" label="等高" onAction="JTCommand"/>
-   <button id="jtSize" image="icojtSize" label="等尺寸" onAction="JTCommand"/>
-  </group>
-  <group id="jtGroup2" label="对齐">
-   <button id="jtL" image="icojtL" label="左对齐" onAction="JTCommand"/>
-   <button id="jtCX" image="icojtCX" label="水平居中" onAction="JTCommand"/>
-   <button id="jtR" image="icojtR" label="右对齐" onAction="JTCommand"/>
-   <button id="jtT" image="icojtT" label="顶对齐" onAction="JTCommand"/>
-   <button id="jtCY" image="icojtCY" label="垂直居中" onAction="JTCommand"/>
-   <button id="jtB" image="icojtB" label="底对齐" onAction="JTCommand"/>
-  </group>
-  <group id="jtGroup3" label="分布">
-   <button id="jtDX" image="icojtDX" label="水平等间距" onAction="JTCommand"/>
-   <button id="jtDY" image="icojtDY" label="垂直等间距" onAction="JTCommand"/>
-   <button id="jtSwap" image="icojtSwap" label="交换位置" onAction="JTCommand"/>
-  </group>
-  <group id="jtGroup4" label="跨页位置">
-   <button id="jtCopy" image="icojtCopy" label="复制位置" onAction="JTCommand"/>
-   <button id="jtPaste" image="icojtPaste" label="粘贴位置" onAction="JTCommand"/>
-   <labelControl id="jtPos" getLabel="JTPositionLabel"/>
-  </group>
-  <group id="jtEdges" label="边缘布局">
-   <menu id="jtMenuSnap" image="icojtMenuSnap" label="吸附到基准">
-    <button id="jtSnapL" image="icojtSnapL" label="左侧" onAction="JTCommand"/>
-    <button id="jtSnapR" image="icojtSnapR" label="右侧" onAction="JTCommand"/>
-    <button id="jtSnapT" image="icojtSnapT" label="上侧" onAction="JTCommand"/>
-    <button id="jtSnapB" image="icojtSnapB" label="下侧" onAction="JTCommand"/>
-   </menu>
-   <menu id="jtMenuFirst" image="icojtMenuFirst" label="吸附到首选">
-    <button id="jtFirstL" image="icojtFirstL" label="左侧" onAction="JTCommand"/>
-    <button id="jtFirstR" image="icojtFirstR" label="右侧" onAction="JTCommand"/>
-    <button id="jtFirstT" image="icojtFirstT" label="上侧" onAction="JTCommand"/>
-    <button id="jtFirstB" image="icojtFirstB" label="下侧" onAction="JTCommand"/>
-   </menu>
-   <menu id="jtMenuExtend" image="icojtMenuExtend" label="延伸到基准">
-    <button id="jtExtendL" image="icojtExtendL" label="左侧" onAction="JTCommand"/>
-    <button id="jtExtendR" image="icojtExtendR" label="右侧" onAction="JTCommand"/>
-    <button id="jtExtendT" image="icojtExtendT" label="上侧" onAction="JTCommand"/>
-    <button id="jtExtendB" image="icojtExtendB" label="下侧" onAction="JTCommand"/>
-   </menu>
-  </group>
-  <group id="jtGroupTools" label="组合">
-   <button id="jtQuickGroup" image="icojtQuickGroup" label="组合" screentip="将选中的可组合对象编为一组，跳过表格和占位符" onAction="JTQuickGroup"/>
-   <button id="jtQuickUngroup" image="icojtQuickUngroup" label="取消组合" screentip="只拆开选中组合的最外层，独立图片不受影响" onAction="JTQuickGroup"/>
-  </group>
-  <group id="jtLayers" label="图层">
-   <button id="jtPane" image="icojtPane" label="选择窗格" onAction="JTArrange"/>
-   <button id="jtForward" image="icojtForward" label="上移一层" onAction="JTArrange"/>
-   <button id="jtBackward" image="icojtBackward" label="下移一层" onAction="JTArrange"/>
-   <button id="jtFront" image="icojtFront" label="置顶" onAction="JTArrange"/>
-   <button id="jtBack" image="icojtBack" label="置底" onAction="JTArrange"/>
-  </group>
-  <group id="jtRotate" label="旋转">
-   <button id="jtLeft90" image="icojtLeft90" label="左转 90°" onAction="JTArrange"/>
-   <button id="jtRight90" image="icojtRight90" label="右转 90°" onAction="JTArrange"/>
-   <button id="jtResetAngle" image="icojtResetAngle" label="角度归零" onAction="JTArrange"/>
-   <button id="jtAngle" image="icojtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
-   <button id="jtFlipH" image="icojtFlipH" label="左右镜像" screentip="沿各对象中心竖轴左右翻转，组合按整体翻转" onAction="JTMirror"/>
-   <button id="jtFlipV" image="icojtFlipV" label="上下镜像" screentip="沿各对象中心横轴上下翻转，组合按整体翻转" onAction="JTMirror"/>
-  </group>
-  <group id="jtBoxes" label="文本框">
-   <button id="jtOnlyText" image="icojtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>
-   <menu id="jtFitMenu" image="icojtFitMenu" label="自动调整">
-    <button id="jtFixed" image="icojtFixed" label="关闭自动调整" screentip="保留换行设置，可手动改变框大小" onAction="JTText"/>
-    <button id="jtGrow" image="icojtGrow" label="自适应高度" screentip="开启自动换行，按现有宽度调整高度" onAction="JTText"/>
-    <button id="jtFitBoth" image="icojtFitBoth" label="自适应宽高" screentip="关闭自动换行，保留手动换行和内边距" onAction="JTText"/>
-    <button id="jtShrink" image="icojtShrink" label="溢出时缩小文字" onAction="JTText"/>
-    <button id="jtWrapOn" image="icojtWrapOn" label="开启自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
-    <button id="jtWrapOff" image="icojtWrapOff" label="关闭自动换行" screentip="保留当前自动调整模式" onAction="JTText"/>
-   </menu>
-   <menu id="jtMarginMenu" image="icojtMarginMenu" label="内边距">
-    <button id="jtZero" image="icojtZero" label="四边清零" onAction="JTText"/>
-    <button id="jtDefault" image="icojtDefault" label="常规边距" screentip="左右 2.54 mm，上下 1.27 mm" onAction="JTText"/>
-    <button id="jtMargins" image="icojtMargins" label="自定义边距 (mm)" onAction="JTText"/>
-   </menu>
-   <button id="jtSplit" image="icojtSplit" label="按段拆分" onAction="JTText"/>
-   <button id="jtMerge" image="icojtMerge" label="合并文本框" onAction="JTText"/>
-  </group>
-  <group id="jtOriginalGroup" label="原位副本">
-   <button id="jtCloneCopy" image="icojtCloneCopy" label="原位复制" screentip="复制实际对象，使用系统剪贴板" onAction="JTClipboard"/>
-   <button id="jtClonePaste" image="icojtClonePaste" label="原位粘贴" screentip="在缩略图中多选页面即可批量粘贴" onAction="JTClipboard"/>
-   <button id="jtCloneUndo" image="icojtCloneUndo" label="撤回粘贴" onAction="JTClipboard"/>
-  </group>
-  <group id="jtGroup5" label="常用">
-   <button id="jtAllFonts" image="icojtAllFonts" label="统一全文字体" screentip="全部幻灯片：中文微软雅黑，英文和数字 Arial，保留字号和强调样式" onAction="JTAllFonts"/>
-   <button id="jtUndo" image="icojtUndo" label="恢复上次操作" onAction="JTRestore"/>
-  </group>
- </tab></tabs></ribbon>
+ <ribbon>
+  <tabs>
+   <tab id="jtTab" label="排版工具">
+    <group id="jtGroup0" label="基准">
+     <button id="jtRef" image="icojtRef" label="设为基准" onAction="JTReference" getSupertip="JTStatus" screentip="设为基准" />
+     <button id="jtAuto" image="icojtAuto" label="自动基准" onAction="JTAuto" screentip="自动基准" />
+     <toggleButton id="jtStatus" image="icojtStatus" label="锁定排版" onAction="JTPin" screentip="选中对象时返回排版工具，关闭后由 PowerPoint 控制" getPressed="JTGetPin" getSupertip="JTStatus" />
+    </group>
+    <group id="jtGroup1" label="尺寸">
+     <button id="jtWidth" image="icojtWidth" label="等宽" onAction="JTCommand" screentip="等宽 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtHeight" image="icojtHeight" label="等高" onAction="JTCommand" screentip="等高 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtSize" image="icojtSize" label="等尺寸" onAction="JTCommand" screentip="等尺寸 · 先点目标，最后点基准，或使用手动基准" />
+    </group>
+    <group id="jtGroup2" label="对齐">
+     <button id="jtL" image="icojtL" label="左对齐" onAction="JTCommand" screentip="左对齐 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtCX" image="icojtCX" label="水平居中" onAction="JTCommand" screentip="水平居中 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtR" image="icojtR" label="右对齐" onAction="JTCommand" screentip="右对齐 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtT" image="icojtT" label="顶对齐" onAction="JTCommand" screentip="顶对齐 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtCY" image="icojtCY" label="垂直居中" onAction="JTCommand" screentip="垂直居中 · 先点目标，最后点基准，或使用手动基准" />
+     <button id="jtB" image="icojtB" label="底对齐" onAction="JTCommand" screentip="底对齐 · 先点目标，最后点基准，或使用手动基准" />
+    </group>
+    <group id="jtGroup3" label="分布">
+     <button id="jtDX" image="icojtDX" label="水平等间距" onAction="JTCommand" screentip="水平等间距 · 不依赖自动基准" />
+     <button id="jtDY" image="icojtDY" label="垂直等间距" onAction="JTCommand" screentip="垂直等间距 · 不依赖自动基准" />
+     <button id="jtSwap" image="icojtSwap" label="交换位置" onAction="JTCommand" screentip="交换位置 · 不依赖自动基准" />
+    </group>
+    <group id="jtGroup4" label="跨页">
+     <button id="jtCopy" image="icojtCopy" label="复制位置" onAction="JTCommand" screentip="复制位置 · 不依赖自动基准" />
+     <button id="jtPaste" image="icojtPaste" label="粘贴位置" onAction="JTCommand" getSupertip="JTPositionLabel" screentip="粘贴位置 · 不依赖自动基准" />
+     <menu id="jtPos" image="icojtPos" getLabel="JTBrushLabel" screentip="在同一文稿中跨页套用位置、尺寸或样式" getSupertip="JTPositionLabel">
+      <button id="jtSample" image="icojtSample" label="取样" onAction="JTBrush" screentip="单选一个对象，切页后仍可使用" />
+      <button id="jtUseXY" image="icojtUseXY" label="套用位置" onAction="JTBrush" screentip="左上角对齐样本" />
+      <button id="jtUseSize" image="icojtUseSize" label="套用尺寸" onAction="JTBrush" screentip="保留左上角，图片与组合等比适应" />
+      <button id="jtUseBoth" image="icojtUseBoth" label="位置和尺寸" onAction="JTBrush" screentip="图片与组合等比居中放入样本框" />
+      <button id="jtUseCrop" image="icojtUseCrop" label="图片居中裁满" onAction="JTBrush" screentip="重新居中裁剪至样本框，撤销用 Ctrl+Z" />
+      <button id="jtUseStyle" image="icojtUseStyle" label="套用样式" onAction="JTBrush" screentip="取源对象当前的原生格式，撤销用 Ctrl+Z" />
+      <toggleButton id="jtRepeat" image="icojtRepeat" label="连续刷" onAction="JTRepeat" screentip="开启后单击对象即执行，再次点击关闭" getPressed="JTBrushState" />
+     </menu>
+    </group>
+    <group id="jtBatch" label="批量">
+     <menu id="jtFilter" image="icojtFilter" label="智能选择" screentip="有选区时按类型筛选，无选区时查找全页">
+      <button id="jtPics" image="icojtPics" label="只选图片" onAction="JTFilter" screentip="只选图片 · 在选区中筛选，无选区时查找本页" />
+      <button id="jtTexts" image="icojtTexts" label="只选文本框" onAction="JTFilter" screentip="只选文本框 · 在选区中筛选，无选区时查找本页" />
+      <button id="jtTables" image="icojtTables" label="只选表格" onAction="JTFilter" screentip="只选表格 · 在选区中筛选，无选区时查找本页" />
+      <button id="jtGroups" image="icojtGroups" label="只选组合" onAction="JTFilter" screentip="只选组合 · 在选区中筛选，无选区时查找本页" />
+      <button id="jtLines" image="icojtLines" label="只选线条" onAction="JTFilter" screentip="只选线条 · 在选区中筛选，无选区时查找本页" />
+      <button id="jtColor" image="icojtColor" label="相同填充色" onAction="JTFilter" screentip="单选纯色样本，在本页查找" />
+      <button id="jtSimilar" image="icojtSimilar" label="相同尺寸" onAction="JTFilter" screentip="单选样本，在本页查找等宽等高对象" />
+      <button id="jtInverse" image="icojtInverse" label="反选" onAction="JTFilter" screentip="在本页可见对象中反选" />
+     </menu>
+     <menu id="jtSpacing" image="icojtSpacing" label="间距矩阵" screentip="固定最左或最上对象，间距按毫米计算">
+      <button id="jtGapX" image="icojtGapX" label="指定水平间距" onAction="JTLayout" screentip="指定水平间距 · 以最左或最上对象为起点，越界取消" />
+      <button id="jtGapY" image="icojtGapY" label="指定垂直间距" onAction="JTLayout" screentip="指定垂直间距 · 以最左或最上对象为起点，越界取消" />
+      <button id="jtZeroX" image="icojtZeroX" label="水平零间距" onAction="JTLayout" screentip="水平零间距 · 以最左或最上对象为起点，越界取消" />
+      <button id="jtZeroY" image="icojtZeroY" label="垂直零间距" onAction="JTLayout" screentip="垂直零间距 · 以最左或最上对象为起点，越界取消" />
+      <button id="jtGrid" image="icojtGrid" label="矩阵排列" onAction="JTLayout" screentip="设置列数、宽度和间距，确认占用尺寸后应用" />
+     </menu>
+     <menu id="jtPhoto" image="icojtPhoto" label="原位换图" screentip="选一张未旋转图片，替换为本地文件">
+      <button id="jtPhotoFit" image="icojtPhotoFit" label="完整显示" onAction="JTReplace" screentip="等比缩放到原框内并居中" />
+      <button id="jtPhotoFill" image="icojtPhotoFill" label="居中裁满" onAction="JTReplace" screentip="保留原框，超出的部分裁掉" />
+      <button id="jtPhotoExact" image="icojtPhotoExact" label="拉伸至原框" onAction="JTReplace" screentip="保持原框宽高，比例不同时会变形" />
+     </menu>
+    </group>
+    <group id="jtEdges" label="边缘布局">
+     <menu id="jtMenuSnap" image="icojtMenuSnap" label="吸附到基准" screentip="吸附到基准">
+      <button id="jtSnapL" image="icojtSnapL" label="左侧" onAction="JTCommand" screentip="左侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtSnapR" image="icojtSnapR" label="右侧" onAction="JTCommand" screentip="右侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtSnapT" image="icojtSnapT" label="上侧" onAction="JTCommand" screentip="上侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtSnapB" image="icojtSnapB" label="下侧" onAction="JTCommand" screentip="下侧 · 先点目标，最后点基准，或使用手动基准" />
+     </menu>
+     <menu id="jtMenuFirst" image="icojtMenuFirst" label="吸附到首选" screentip="吸附到首选">
+      <button id="jtFirstL" image="icojtFirstL" label="左侧" onAction="JTCommand" screentip="左侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtFirstR" image="icojtFirstR" label="右侧" onAction="JTCommand" screentip="右侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtFirstT" image="icojtFirstT" label="上侧" onAction="JTCommand" screentip="上侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtFirstB" image="icojtFirstB" label="下侧" onAction="JTCommand" screentip="下侧 · 先点目标，最后点基准，或使用手动基准" />
+     </menu>
+     <menu id="jtMenuExtend" image="icojtMenuExtend" label="延伸到基准" screentip="延伸到基准">
+      <button id="jtExtendL" image="icojtExtendL" label="左侧" onAction="JTCommand" screentip="左侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtExtendR" image="icojtExtendR" label="右侧" onAction="JTCommand" screentip="右侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtExtendT" image="icojtExtendT" label="上侧" onAction="JTCommand" screentip="上侧 · 先点目标，最后点基准，或使用手动基准" />
+      <button id="jtExtendB" image="icojtExtendB" label="下侧" onAction="JTCommand" screentip="下侧 · 先点目标，最后点基准，或使用手动基准" />
+     </menu>
+    </group>
+    <group id="jtGroupTools" label="组合">
+     <button id="jtQuickGroup" image="icojtQuickGroup" label="组合" screentip="将选中的可组合对象编为一组，跳过表格和占位符" onAction="JTQuickGroup" />
+     <button id="jtQuickUngroup" image="icojtQuickUngroup" label="取消组合" screentip="只拆开选中组合的最外层，独立图片不受影响" onAction="JTQuickGroup" />
+    </group>
+    <group id="jtLayers" label="图层">
+     <button id="jtPane" image="icojtPane" label="选择窗格" onAction="JTArrange" screentip="选择窗格" />
+     <button id="jtForward" image="icojtForward" label="上移一层" onAction="JTArrange" screentip="上移一层" />
+     <button id="jtBackward" image="icojtBackward" label="下移一层" onAction="JTArrange" screentip="下移一层" />
+     <button id="jtFront" image="icojtFront" label="置顶" onAction="JTArrange" screentip="置顶" />
+     <button id="jtBack" image="icojtBack" label="置底" onAction="JTArrange" screentip="置底" />
+    </group>
+    <group id="jtRotate" label="旋转">
+     <button id="jtLeft90" image="icojtLeft90" label="左转 90°" onAction="JTArrange" screentip="左转 90°" />
+     <button id="jtRight90" image="icojtRight90" label="右转 90°" onAction="JTArrange" screentip="右转 90°" />
+     <button id="jtResetAngle" image="icojtResetAngle" label="角度归零" onAction="JTArrange" screentip="角度归零" />
+     <button id="jtAngle" image="icojtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange" />
+     <button id="jtFlipH" image="icojtFlipH" label="左右镜像" screentip="沿各对象中心竖轴左右翻转，组合按整体翻转" onAction="JTMirror" />
+     <button id="jtFlipV" image="icojtFlipV" label="上下镜像" screentip="沿各对象中心横轴上下翻转，组合按整体翻转" onAction="JTMirror" />
+    </group>
+    <group id="jtBoxes" label="文本框">
+     <button id="jtOnlyText" image="icojtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText" />
+     <menu id="jtFitMenu" image="icojtFitMenu" label="自动调整" screentip="自动调整">
+      <button id="jtFixed" image="icojtFixed" label="关闭自动调整" screentip="保留换行设置，可手动改变框大小" onAction="JTText" />
+      <button id="jtGrow" image="icojtGrow" label="自适应高度" screentip="开启自动换行，按现有宽度调整高度" onAction="JTText" />
+      <button id="jtFitBoth" image="icojtFitBoth" label="自适应宽高" screentip="关闭自动换行，保留手动换行和内边距" onAction="JTText" />
+      <button id="jtShrink" image="icojtShrink" label="溢出时缩小文字" onAction="JTText" screentip="溢出时缩小文字 · 混选时只处理独立文本框" />
+      <button id="jtWrapOn" image="icojtWrapOn" label="开启自动换行" screentip="保留当前自动调整模式" onAction="JTText" />
+      <button id="jtWrapOff" image="icojtWrapOff" label="关闭自动换行" screentip="保留当前自动调整模式" onAction="JTText" />
+     </menu>
+     <menu id="jtMarginMenu" image="icojtMarginMenu" label="内边距" screentip="内边距">
+      <button id="jtZero" image="icojtZero" label="四边清零" onAction="JTText" screentip="四边清零 · 混选时只处理独立文本框" />
+      <button id="jtDefault" image="icojtDefault" label="常规边距" screentip="左右 2.54 mm，上下 1.27 mm" onAction="JTText" />
+      <button id="jtMargins" image="icojtMargins" label="自定义边距 (mm)" onAction="JTText" screentip="自定义边距 (mm) · 混选时只处理独立文本框" />
+     </menu>
+     <button id="jtSplit" image="icojtSplit" label="按段拆分" onAction="JTText" screentip="按段拆分 · 混选时只处理独立文本框" />
+     <button id="jtMerge" image="icojtMerge" label="合并文本框" onAction="JTText" screentip="合并文本框 · 混选时只处理独立文本框" />
+    </group>
+    <group id="jtOriginalGroup" label="原位副本">
+     <button id="jtCloneCopy" image="icojtCloneCopy" label="原位复制" screentip="复制实际对象，使用系统剪贴板" onAction="JTClipboard" />
+     <button id="jtClonePaste" image="icojtClonePaste" label="原位粘贴" screentip="在缩略图中多选页面即可批量粘贴" onAction="JTClipboard" />
+     <button id="jtCloneUndo" image="icojtCloneUndo" label="撤回粘贴" onAction="JTClipboard" screentip="撤回粘贴" />
+    </group>
+    <group id="jtDelivery" label="标注与交付">
+     <menu id="jtMark" image="icojtMark" label="工程标注" screentip="选中对象后创建可编辑的形状或线条">
+      <button id="jtNumber" image="icojtNumber" label="连续编号" onAction="JTMark" screentip="自上而下、同高从左到右，跨页续号" />
+      <button id="jtStart" image="icojtStart" label="设置起始编号" onAction="JTMark" screentip="输入 1 重新开始" />
+      <button id="jtBox" image="icojtBox" label="矩形框选" onAction="JTMark" screentip="矩形框选 · 选中对象后生成，可用 Ctrl+Z 撤销" />
+      <button id="jtCircle" image="icojtCircle" label="椭圆圈选" onAction="JTMark" screentip="椭圆圈选 · 选中对象后生成，可用 Ctrl+Z 撤销" />
+      <button id="jtLeader" image="icojtLeader" label="引导箭头" onAction="JTMark" screentip="引导箭头 · 选中对象后生成，可用 Ctrl+Z 撤销" />
+      <button id="jtDimW" image="icojtDimW" label="标注宽度" onAction="JTMark" screentip="输入实测值，0 表示标注图上宽度" />
+      <button id="jtDimH" image="icojtDimH" label="标注高度" onAction="JTMark" screentip="输入实测值，0 表示标注图上高度" />
+      <button id="jtRisk" image="icojtRisk" label="风险标签" onAction="JTMark" screentip="风险标签 · 选中对象后生成，可用 Ctrl+Z 撤销" />
+      <button id="jtVersion" image="icojtVersion" label="版本标签" onAction="JTMark" screentip="版本标签 · 选中对象后生成，可用 Ctrl+Z 撤销" />
+     </menu>
+     <menu id="jtAudit" image="icojtAudit" label="文稿检查" screentip="只提示和定位，不修改原文稿">
+      <button id="jtScan" image="icojtScan" label="检查全文" onAction="JTAudit" screentip="检查字体、字号、溢出、越界、隐藏、备注和图片分辨率" />
+      <button id="jtNext" image="icojtNext" label="下一条" onAction="JTAudit" screentip="下一条" />
+      <button id="jtPrev" image="icojtPrev" label="上一条" onAction="JTAudit" screentip="上一条" />
+      <button id="jtReport" image="icojtReport" label="导出检查清单" onAction="JTAudit" screentip="生成本地 TXT，修改后请重新检查" />
+     </menu>
+     <menu id="jtExport" image="icojtExport" label="高清导出" screentip="选择宽度和文件夹，保留原页面比例">
+      <button id="jtPNGCurrent" image="icojtPNGCurrent" label="当前页 PNG" onAction="JTExport" screentip="当前页 PNG · 宽度可选 1920、2560 或 3840 像素" />
+      <button id="jtPNGRange" image="icojtPNGRange" label="所选页 PNG" onAction="JTExport" screentip="所选页 PNG · 宽度可选 1920、2560 或 3840 像素" />
+      <button id="jtPNGAll" image="icojtPNGAll" label="全部页 PNG" onAction="JTExport" screentip="全部页 PNG · 宽度可选 1920、2560 或 3840 像素" />
+      <button id="jtLongRange" image="icojtLongRange" label="所选页拼长图" onAction="JTExport" screentip="按页码顺序拼接并保留单页 PNG" />
+      <button id="jtLongAll" image="icojtLongAll" label="全部页拼长图" onAction="JTExport" screentip="按页码顺序拼接并保留单页 PNG" />
+     </menu>
+    </group>
+    <group id="jtGroup5" label="常用">
+     <button id="jtAllFonts" image="icojtAllFonts" label="统一全文字体" screentip="全部幻灯片：中文微软雅黑，英文和数字 Arial，保留字号和强调样式" onAction="JTAllFonts" />
+     <button id="jtUndo" image="icojtUndo" label="恢复上次操作" onAction="JTRestore" screentip="恢复上次操作" />
+    </group>
+   </tab>
+  </tabs>
+ </ribbon>
 </customUI>

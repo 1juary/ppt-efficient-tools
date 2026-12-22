@@ -58,14 +58,14 @@ if __name__ == '__main__':
     for name in ('JTCore.bas','JTEvents.cls'):
         source = (ROOT/name).read_text(encoding='utf-8-sig')
         (OUT/name).write_text(source, encoding='gbk')
-    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M146.pptm'
+    src = Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'source-M17.pptm'
     if sys.argv[1:] == ['--prepare']:
         sys.exit(0)
-    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm','source-m143.pptm','source-m144.pptm','source-m145.pptm'):
-        sys.exit('Old M0 source. Import updated modules into source-M146.pptm.')
+    if src.name.lower() in ('source.pptm','source-m01.pptm','source-m1.pptm','source-m11.pptm','source-m12.pptm','source-m13.pptm','source-m131.pptm','source-m14.pptm','source-m141.pptm','source-m142.pptm','source-m143.pptm','source-m144.pptm','source-m145.pptm','source-m146.pptm'):
+        sys.exit('Old M0 source. Import updated modules into source-M17.pptm.')
     if len(sys.argv) == 1:
         from win32com.client import Dispatch
-        if src.exists(): raise FileExistsError("Move build/source-M146.pptm before rebuilding, or specify it explicitly")
+        if src.exists(): raise FileExistsError("Move build/source-M17.pptm before rebuilding, or specify it explicitly")
         app = Dispatch('PowerPoint.Application')
         deck = app.Presentations.Add(False)
         try:
@@ -76,6 +76,6 @@ if __name__ == '__main__':
             deck.Saved = True
             deck.Close()
     for ext in ('.pptm','.ppam'):
-        package(src, OUT/('ppt-efficient-tools-M146'+ext))
+        package(src, OUT/('ppt-efficient-tools-M17'+ext))
     print('Built in', OUT)
 

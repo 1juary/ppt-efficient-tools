@@ -133,6 +133,59 @@ def glyph(key):
         rect(1,1,9,6);rect(1,10,9,15)
         if k=='Split':arrow(12,8,12,1,h=3);arrow(12,8,12,15,h=3)
         else:arrow(12,1,12,7,h=3);arrow(12,15,12,9,h=3)
+    elif k=='Status':
+        d.arc(pts((4,1,12,12)),180,360,INK,10)
+        rect(2,6,14,15,ACC,ACC);dot(8,10,1.5,'white')
+    elif k in ('Pos','UseStyle','Repeat'):
+        rect(1,1,12,6,ACC,SOFT);line(12,3,15,3,15,8,7,9,7,15,w=2)
+        if k=='Repeat':arrow(10,14,15,10,h=2)
+    elif k in ('Filter','Inverse'):
+        line(1,2,15,2,10,8,10,13,6,15,6,8,1,2)
+        if k=='Inverse':arrow(15,14,11,10,h=2)
+        else:line(4,4,12,4,c=ACC)
+    elif k in ('Pics','Photo','PhotoFit','PhotoExact','PhotoFill','UseCrop'):
+        rect(1,2,15,14);dot(5,6,1.5,ACC);line(2,12,6,9,8,11,11,7,15,12,c=ACC)
+        if k in ('PhotoFill','UseCrop'):line(3,0,3,12,16,12,c=RED)
+        if k=='PhotoFit':rect(4,1,12,15,ACC)
+        if k=='PhotoExact':arrow(8,8,14,3,RED)
+    elif k in ('Grid','Tables'):
+        for i in (1,6,11):
+            for j in (1,6,11):rect(i,j,i+4,j+4,ACC if j==1 else INK,SOFT if k=='Grid' else None)
+    elif k in ('Color','Circle','Number','Start'):
+        d.ellipse(pts((1,1,15,15)),fill=ACC if k=='Color' else None,outline=RED if k!='Color' else INK,width=9)
+        if k=='Number':line(5,7,8,4,8,12,c=RED,w=2)
+        if k=='Start':line(4,8,12,8,c=RED);line(8,4,8,12,c=RED)
+    elif k in ('DimW','DimH','Spacing','GapX','GapY','ZeroX','ZeroY'):
+        col=RED if k.startswith('Dim') else ACC
+        for x in (1,15):line(x,2,x,14)
+        if k.startswith('Zero'):line(8,2,8,14,c=col,w=2)
+        else:arrow(8,8,3,8,col);arrow(8,8,13,8,col)
+        if k in ('DimH','GapY','ZeroY'):im=im.transpose(Image.Transpose.TRANSPOSE)
+    elif k in ('Lines','Leader','Mark','Box','Risk','Version'):
+        col=ACC if k=='Version' else RED
+        if k=='Lines':line(2,14,14,2);dot(2,14,1.6,ACC);dot(14,2,1.6,ACC)
+        elif k=='Leader':arrow(2,14,14,2,RED,5)
+        else:
+            rect(1,3,15,13,col)
+            if k=='Risk':line(8,5,8,9,c=RED,w=2);dot(8,11,1,RED)
+            if k=='Version':line(5,5,8,11,11,5,c=ACC)
+            if k=='Mark':dot(4,4,3,RED)
+    elif k in ('Audit','Scan','Report'):
+        rect(2,1,13,15);line(4,4,11,4);line(4,7,9,7)
+        if k=='Scan':d.ellipse(pts((6,6,13,13)),fill='white',outline=ACC,width=9);line(12,12,15,15,c=ACC)
+        elif k=='Report':line(4,10,11,10,c=ACC)
+        else:line(6,10,9,13,15,6,c=ACC,w=2)
+    elif k in ('Prev','Next'):
+        arrow(2,8,14,8,h=6)
+        if k=='Prev':im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    elif k in ('Export','PNGCurrent','PNGRange','PNGAll','LongRange','LongAll'):
+        if k.startswith('Long'):rect(2,1,10,15);line(2,6,10,6);line(2,10,10,10)
+        else:
+            rect(1,2,11,10)
+            if k.endswith(('Range','All')):rect(4,5,14,13,INK,'white')
+        arrow(12,5,12,15,h=4)
+    elif k in ('Sample','Similar','UseXY','UseSize','UseBoth','Texts','Groups'):
+        return glyph('jt'+dict(Sample='Ref',Similar='CloneCopy',UseXY='Paste',UseSize='Size',UseBoth='ClonePaste',Texts='OnlyText',Groups='QuickGroup')[k])
     else:raise ValueError(k)
     result=BytesIO()
     im.resize((16,16),Image.Resampling.LANCZOS).save(result,format='PNG')

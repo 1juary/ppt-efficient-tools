@@ -167,11 +167,64 @@ def sample():
     tab=slide.shapes.add_table(1,2,Mm(22),Mm(122),Mm(261),Mm(22)).table
     tab.cell(0,0).text='左右镜像 → 白圈到右上'
     tab.cell(0,1).text='上下镜像 → 白圈到左下'
+    # M1.7 fixtures. Only synthetic data, no external images or macros.
+    def new_page(title):
+        pg=deck.slides.add_slide(deck.slide_layouts[6])
+        b=box(pg,'Instructions',12,9,296,18,title)
+        b.text_frame.paragraphs[0].font.size=Pt(18)
+        return pg
+    slide=new_page('20    智能选择   /   只选图片 → 水平间距 5 mm → 恢复 → 矩阵 3 列')
+    from pptx.enum.shapes import MSO_CONNECTOR
+    for i,(x,y,w,h) in enumerate([(18,42,40,25),(78,42,48,26),(152,42,50,25),(218,42,56,32),(20,92,60,32)]):
+        stream.seek(0)
+        slide.shapes.add_picture(stream,Mm(x),Mm(y),Mm(w),Mm(h)).name='Grid '+str(i+1)
+    slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,Mm(15),Mm(145),Mm(140),Mm(145))
+    for name,x in [('Sample A',175),('Sample B',235)]:
+        rect(slide,name,x,108,40,20)
+        slide.shapes[-1].fill.fore_color.rgb = RGBColor(22,117,104)
+    slide=new_page('21    跨页刷   /   选中左图取样，到下一页套用位置和尺寸')
+    stream.seek(0)
+    slide.shapes.add_picture(stream,Mm(26),Mm(48),Mm(112),Mm(56)).name='Brush source'
+    rect(slide,'Style source',185,48,74,42)
+    slide.shapes[-1].fill.fore_color.rgb=RGBColor(13,113,104)
+    slide=new_page('22    跨页刷   /   右图等比放入或裁满样本框，试用原位换图')
+    img=Image.new('RGB',(420,640),'#9B472B')
+    pen=ImageDraw.Draw(img)
+    pen.ellipse((120,230,300,410),outline='white',width=6)
+    portrait=BytesIO()
+    img.save(portrait,'PNG')
+    portrait.seek(0)
+    slide.shapes.add_picture(portrait,Mm(200),Mm(37),Mm(84),Mm(128)).name='Portrait target'
+    rect(slide,'Style target',23,123,58,35)
+    slide=new_page('23    工程标注   /   多选三件编号，单选一件标宽度、圈选、添加标签')
+    for i,x in enumerate([34,128,222]):
+        rect(slide,'Part '+str(i+1),x,62,62,43)
+        slide.shapes[-1].fill.fore_color.rgb=RGBColor(38,82+28*i,108)
+    slide=new_page('24    文稿检查   /   本页隐藏，含备注、越界、小字号、溢出和低清图片')
+    slide._element.set('show','0')
+    slide.notes_slide.notes_text_frame.text='检查备注定位。测试资料，可公开。'
+    tiny=box(slide,'Small type',15,40,135,18,'8 pt nonstandard font')
+    tiny.text_frame.paragraphs[0].font.size=Pt(8)
+    tiny.text_frame.paragraphs[0].font.name='Times New Roman'
+    box(slide,'Overflow',15,71,72,14,'这段文字故意溢出文本框，用于验证检查结果与问题定位。')
+    rect(slide,'Outside',298,125,35,20)
+    rect(slide,'Hidden shape',105,140,30,20)
+    slide.shapes[-1]._element.nvSpPr.cNvPr.set('hidden','1')
+    tiny_png=BytesIO()
+    Image.new('RGB',(48,24),'#264d66').save(tiny_png,'PNG')
+    tiny_png.seek(0)
+    slide.shapes.add_picture(tiny_png,Mm(165),Mm(42),Mm(120),Mm(60)).name='10 ppi'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M146-test.pptx'
+    file = OUT/'M17-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==19
+    assert len(slides)==24
+    assert sum(o.shape_type==MSO_SHAPE_TYPE.PICTURE for o in slides[19].shapes)==5
+    assert slides[20].shapes[1].width==Mm(112)
+    assert slides[21].shapes[1].image.size==(420,640)
+    assert slides[23]._element.get('show')=='0' and slides[23].has_notes_slide
+    assert slides[23].shapes[-1].image.size==(48,24)
+    assert slides[23].shapes[-2]._element.nvSpPr.cNvPr.get('hidden')=='1'
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -212,11 +265,11 @@ def sample():
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     assert 'JTGuide' not in code and not any('Guide' in e.get('id','') for e in root.iter())
-    for callback,n in [('JTClipboard',3),('JTMirror',2)]:
+    for callback,n in [('JTClipboard',3),('JTMirror',2),('JTFilter',8),('JTLayout',5),('JTBrush',6),('JTReplace',3),('JTMark',9),('JTAudit',4),('JTExport',5)]:
         keys=[b.get('id') for b in root.iter() if b.get('onAction')==callback]
         assert len(set(keys))==n and all('"'+key+'"' in code for key in keys)
     assert sum(e.get('onAction')=='JTAllFonts' for e in root.iter())==1
-    fontcode=code.split('Private Function IsIconFace')[1]
+    fontcode=code.split('Private Function IsIconFace')[1].split('Private Function CanQuickGroup')[0]
     assert '.NameAscii = "Arial"' in fontcode and '.NameFarEast = "微软雅黑"' in fontcode
     assert all(k not in fontcode for k in ['.Size =','.Bold =','.Italic =','.Color =','.Text =','.AutoSize =','.WordWrap ='])
     assert [e.get('id') for e in root.iter() if e.get('onAction')=='JTQuickGroup']==['jtQuickGroup','jtQuickUngroup']
@@ -253,20 +306,17 @@ def test_package():
                 assert (b'addin.' in z.read('[Content_Types].xml')) == (ext=='.ppam')
                 links=ET.fromstring(z.read('customUI/_rels/customUI.xml.rels'))
                 image_map={r.get('Id'):r.get('Target') for r in links}
-                controls=[e for e in ET.fromstring(z.read(RIBBON)).iter() if e.tag.endswith(('}button','}menu'))]
-                assert len(controls)==len(image_map)==63
+                controls=[e for e in ET.fromstring(z.read(RIBBON)).iter() if e.tag.endswith(('}button','}menu','}toggleButton'))]
+                assert len(controls)==len(image_map)==112
                 for control in controls:
                     icon=Image.open(BytesIO(z.read('customUI/'+image_map[control.get('image')])))
                     assert icon.size==(16,16) and icon.mode=='RGBA' and icon.getbbox()
                 code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
                 for el in ET.fromstring(z.read(RIBBON)).iter():
-                    for key in ('onLoad','onAction','getLabel'):
+                    for key in ('onLoad','onAction','getLabel','getPressed','getSupertip'):
                         if key in el.attrib:
                             assert 'Public Sub '+el.get(key)+'(' in code
 if __name__=='__main__':
     sample()
     test_package()
     print('PASS: sample, package, callback names')
-
-
-

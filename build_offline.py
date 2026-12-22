@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory(dir=OUT) as tmp:
  with zipfile.ZipFile(src) as z,zipfile.ZipFile(seed,'w',zipfile.ZIP_DEFLATED) as w:
   for n in z.namelist():w.writestr(n,path.read_bytes() if n=='ppt/vbaProject.bin' else z.read(n))
  for ext in ['.ppam','.pptm']:
-  dst=OUT/('ppt-efficient-tools-M146'+ext)
+  dst=OUT/('ppt-efficient-tools-M17'+ext)
   package(seed,dst)
   with zipfile.ZipFile(dst) as z:
    project=olefile.OleFileIO(io.BytesIO(z.read('ppt/vbaProject.bin')))
