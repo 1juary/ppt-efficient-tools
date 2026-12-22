@@ -64,6 +64,8 @@
    <button id="jtRight90" image="icojtRight90" label="右转 90°" onAction="JTArrange"/>
    <button id="jtResetAngle" image="icojtResetAngle" label="角度归零" onAction="JTArrange"/>
    <button id="jtAngle" image="icojtAngle" label="指定角度" screentip="设置绝对角度，正数顺时针，负数逆时针" onAction="JTArrange"/>
+   <button id="jtFlipH" image="icojtFlipH" label="左右镜像" screentip="沿各对象中心竖轴左右翻转，组合按整体翻转" onAction="JTMirror"/>
+   <button id="jtFlipV" image="icojtFlipV" label="上下镜像" screentip="沿各对象中心横轴上下翻转，组合按整体翻转" onAction="JTMirror"/>
   </group>
   <group id="jtBoxes" label="文本框">
    <button id="jtOnlyText" image="icojtOnlyText" label="只选文本框" screentip="从当前混合选区筛选独立文本框" onAction="JTText"/>

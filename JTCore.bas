@@ -21,6 +21,10 @@ Private Type Frame
     title As String
     kind As Long
     angle As Single
+    isMirror As Boolean
+    mirrorAxis As Long
+    flipH As Long
+    flipV As Long
     depth As Long
     textMode As Boolean
     fit As Long
@@ -263,6 +267,9 @@ End Sub
 
 Private Function Matches(ByVal s As Shape, ByRef f As Frame) As Boolean
     If s.Type <> f.kind Then Exit Function
+    If f.isMirror Then
+        If s.HorizontalFlip <> f.flipH Or s.VerticalFlip <> f.flipV Then Exit Function
+    End If
     If f.textMode Then
         With s.TextFrame2
             If .AutoSize <> f.fit Or .WordWrap <> f.wrapState Or .TextRange.Text <> f.body Then Exit Function
@@ -553,10 +560,12 @@ Public Sub JTRestore(ByVal control As Office.IRibbonControl)
     For i = 1 To countSaved
         Set items(i) = Lookup(pg, newFrames(i).sid)
         Require Not (items(i) Is Nothing), "对象已删除，取消恢复。"
-        ValidateObject items(i), True
+        If Not newFrames(i).isMirror Then ValidateObject items(i), True
         Require Matches(items(i), newFrames(i)), "对象已变化，取消恢复。"
     Next
-    If Len(layerOrder) > 0 Then
+    If newFrames(1).isMirror Then
+        MirrorBatch items, newFrames, oldFrames, countSaved, newFrames(1).mirrorAxis, True
+    ElseIf Len(layerOrder) > 0 Then
         Require PageOrder(pg) = layerOrder, "图层顺序或页面对象已变化，取消恢复。"
         RunLayers items, newFrames, oldFrames, countSaved
         layerOrder = ""
@@ -1363,4 +1372,95 @@ Public Sub JTQuickGroup(ByVal control As Office.IRibbonControl)
 failed:
     reason = Err.Description
     MsgBox reason & vbCrLf & "如需撤销组合操作，请使用 Ctrl+Z。", vbInformation, "排版工具"
+End Sub
+
+Private Sub MirrorSnapshot(ByVal obj As Shape, ByRef f As Frame, ByVal axis As Long)
+    Capture obj, f
+    f.isMirror = True
+    f.mirrorAxis = axis
+    f.flipH = obj.HorizontalFlip
+    f.flipV = obj.VerticalFlip
+End Sub
+
+Private Sub MirrorBatch(ByRef items() As Shape, ByRef prior() As Frame, ByRef result() As Frame, _
+                        ByVal n As Long, ByVal axis As Long, ByVal restoring As Boolean)
+    Dim i As Long, done As Long, reason As String, missed As Long
+    Application.StartNewUndoEntry
+    On Error GoTo failed
+    For i = 1 To n
+        items(i).Flip axis
+        done = i
+        With items(i)
+            Require Abs(.Left - prior(i).x) < 0.05 And Abs(.Top - prior(i).y) < 0.05 And _
+                Abs(.Width - prior(i).w) < 0.05 And Abs(.Height - prior(i).h) < 0.05, _
+                .Name & " 镜像后位置或尺寸变化。"
+        End With
+        If restoring Then
+            Require Matches(items(i), result(i)), "无法还原原始镜像状态。"
+        Else
+            MirrorSnapshot items(i), result(i), axis
+        End If
+    Next
+    Exit Sub
+failed:
+    reason = Err.Description
+    On Error Resume Next
+    For i = done To 1 Step -1
+        Err.Clear
+        items(i).Flip axis
+        If Err.Number <> 0 Then
+            missed = missed + 1
+        ElseIf Not Matches(items(i), prior(i)) Then
+            missed = missed + 1
+        End If
+    Next
+    On Error GoTo 0
+    If missed > 0 Then reason = reason & vbCrLf & "请检查未恢复的对象数：" & missed
+    Err.Raise vbObjectError + 516, "排版工具", reason
+End Sub
+
+Public Sub JTMirror(ByVal control As Office.IRibbonControl)
+    On Error GoTo failed
+    Dim pg As Slide, targets As ShapeRange, obj As Shape, items() As Shape
+    Dim a() As Frame, b() As Frame, n As Long, i As Long, axis As Long
+    Select Case control.Id
+        Case "jtFlipH": axis = msoFlipHorizontal
+        Case "jtFlipV": axis = msoFlipVertical
+        Case Else: Exit Sub
+    End Select
+    JTCheckPage
+    Set pg = CurrentSlide()
+    With ActiveWindow.Selection
+        Require .Type = ppSelectionShapes, "请在画布上选中图片、形状或组合。"
+        Require .HasChildShapeRange = msoFalse, "请先退出组合内部编辑，选中完整组合。"
+        Set targets = .ShapeRange
+    End With
+    ReDim items(1 To targets.Count), a(1 To targets.Count), b(1 To targets.Count)
+    For Each obj In targets
+        Select Case obj.Type
+            Case msoPicture, msoLinkedPicture, msoAutoShape, msoFreeform, msoGroup, msoGraphic, msoLinkedGraphic, msoTextBox
+                If obj.Visible = msoTrue Then
+                    Require obj.Id <> refId, "选区包含手动锁定的基准，请先恢复自动基准。"
+                    n = n + 1
+                    Set items(n) = obj
+                    MirrorSnapshot obj, a(n), axis
+                End If
+        End Select
+    Next
+    Require n > 0, "未选中可镜像对象，表格、图表和占位符会自动跳过。"
+    Set doc = ActivePresentation
+    pageId = pg.SlideID
+    MirrorBatch items, a, b, n, axis, False
+    ReDim oldFrames(1 To n), newFrames(1 To n)
+    For i = 1 To n
+        oldFrames(i) = a(i)
+        newFrames(i) = b(i)
+    Next
+    ClearTextCopies
+    layerOrder = ""
+    countSaved = n
+    StatusText "镜像 " & n & " 个，跳过 " & (targets.Count - n) & " 个"
+    Exit Sub
+failed:
+    MsgBox Err.Description, vbInformation, "排版工具"
 End Sub

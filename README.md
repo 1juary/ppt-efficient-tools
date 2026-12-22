@@ -1,18 +1,18 @@
-# ppt-efficient-tools · M1.4.5 排版工具
+# ppt-efficient-tools · M1.4.6 排版工具
 
-**[直接下载排版工具 M1.4.5（PPAM）](https://github.com/1juary/ppt-efficient-tools/raw/refs/heads/main/dist/ppt-efficient-tools-M145.ppam)**
+**[直接下载排版工具 M1.4.6（PPAM）](https://github.com/1juary/ppt-efficient-tools/raw/refs/heads/main/dist/ppt-efficient-tools-M146.ppam)**
 
-Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M145 尚待 VBA 编译和实机验收。仅在副本上测试。
+Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M146 尚待 VBA 编译和实机验收。仅在副本上测试。
 
-## 从 M144 升级
+## 从 M145 升级
 
 已生成安装包时只做第 1、5 步。第 2 至 4 步供手动构建使用。有本机 M1 母稿 build/source-M1.pptm 时，也可安装 olefile、pywin32、Pillow 后运行 python build.py --prepare 和 python build_offline.py。离线打包复用原有事件类，校验内容不一致时停止。
 
-1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M144。保留旧 PPAM 以便回退。
+1. 在 PowerPoint 的「文件 → 选项 → 加载项 → 管理 PowerPoint 加载项 → 转到」取消勾选 M145。保留旧 PPAM 以便回退。
 2. 如从 GitHub 新下载源码，请在项目目录运行 python build.py --prepare。本机已生成 build 下的 GBK 文件。新建空白演示文稿，Alt+F11，Ctrl+M 依次导入 build/JTEvents.cls、build/JTCore.bas。不要导入根目录 UTF-8 文件。
-3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M145.pptm，关闭这份文稿。不要复用旧母稿。
-4. 在项目目录执行 python build.py build/source-M145.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
-5. 在上述加载项窗口添加 build/ppt-efficient-tools-M145.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M145，重新勾选 M144。
+3. 调试 → 编译 VBAProject。通过后 Alt+Q，另存为 build/source-M146.pptm，关闭这份文稿。不要复用旧母稿。
+4. 在项目目录执行 python build.py build/source-M146.pptm。只使用本项目新建无签名母稿。脚本保留 VBA 二进制，插入功能区，生成开发 PPTM 和安装 PPAM。
+5. 在上述加载项窗口添加 build/ppt-efficient-tools-M146.ppam。不要同时打开开发母稿。策略阻止加载时保留安全设置。回退时取消勾选 M146，重新勾选 M145。
 
 ## 操作
 
@@ -22,7 +22,7 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M145 �
 
 ## 实测清单
 
-安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M145-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
+安装 python-pptx 和 Pillow 后运行 python test_m0.py 生成 build/M146-test.pptx 并校验样例、按钮映射和模拟包。测试不执行 VBA。每项测试后先恢复，再开始下一项。
 
 | 页 | 操作 | 预期 |
 | --- | --- | --- |
@@ -109,3 +109,9 @@ Windows PowerPoint 桌面版。M0 的等宽和恢复已有用户验证。M145 �
 ## M1.4.4 功能区图标
 
 保留原生顶部功能区和所有命令。按钮与菜单文字前加入 16 × 16 透明图标，两个动态状态行保持纯文字。统一全文字体与恢复上次操作共用常用列。图标由 ribbon_icons.py 使用 Pillow 在构建时绘制，随 PPAM 内嵌，无需联网或安装额外字体。验收时检查不同显示缩放下的折叠、深色主题对比度和下拉菜单显示。
+
+## M1.4.6 左右镜像与上下镜像
+
+在「排版工具 → 旋转」中点击左右镜像或上下镜像。调用 PowerPoint 原生翻转，不创建副本。多选时各自原位翻转，需要整体互换左右或上下位置时请先组合。文字按 PowerPoint 原生规则显示，不保证字形反写。表格、占位符和图表会跳过，手动锁定的基准需先解除。
+
+第 19 页全选后左右镜像，左图白圈应到右上，右侧组合内的圆形应移到右上。恢复后再上下镜像，白圈应到左下。测试两次同方向翻转、恢复上次操作和图层位置。标题占位符与底部表格应保持不变。

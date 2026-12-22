@@ -97,6 +97,11 @@ def glyph(key):
         if k=='Left90':im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         if k=='ResetAngle':line(4,9,12,9,c=ACC,w=2)
         else:rect(5,6,9,11,ACC,SOFT)
+    elif k in ('FlipH','FlipV'):
+        for y in (1,5,9,13):line(8,y,8,y+2,c=INK,w=1.2)
+        d.polygon(pts([1,13,6,2,6,13]),fill=INK)
+        d.polygon(pts([10,2,10,13,15,13]),fill=ACC)
+        if k=='FlipV':im=im.transpose(Image.Transpose.TRANSPOSE)
     elif k=='Angle':
         line(13,2,2,13,15,13,w=1.8);d.arc(pts((-5,6,9,20)),315,360,ACC,10)
     elif k=='AllFonts':

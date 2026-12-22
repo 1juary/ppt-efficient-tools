@@ -156,11 +156,22 @@ def sample():
     group_pair(116,'B')
     stream.seek(0)
     slide.shapes.add_picture(stream,Mm(218),Mm(60),Mm(80),Mm(40)).name='Independent picture'
+    slide=deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text='19   镜像测试    /    Flip'
+    stream.seek(0)
+    slide.shapes.add_picture(stream,Mm(22),Mm(55),Mm(82),Mm(41)).name='Top left circle'
+    slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW,Mm(121),Mm(55),Mm(60),Mm(32))
+    left=slide.shapes.add_shape(MSO_SHAPE.OVAL,Mm(216),Mm(52),Mm(19),Mm(19))
+    right=slide.shapes.add_shape(MSO_SHAPE.RECTANGLE,Mm(248),Mm(78),Mm(35),Mm(17))
+    slide.shapes.add_group_shape([left,right])
+    tab=slide.shapes.add_table(1,2,Mm(22),Mm(122),Mm(261),Mm(22)).table
+    tab.cell(0,0).text='左右镜像 → 白圈到右上'
+    tab.cell(0,1).text='上下镜像 → 白圈到左下'
     OUT.mkdir(exist_ok=True)
-    file = OUT/'M145-test.pptx'
+    file = OUT/'M146-test.pptx'
     deck.save(file)
     slides = Presentation(file).slides
-    assert len(slides)==18
+    assert len(slides)==19
     pics = [p for p in slides[0].shapes if p.name in ('A','B','C')]
     assert [40*p.height/p.width for p in pics]==[20,60,20]
     assert slides[1].shapes[5].left + Mm(40)>deck.slide_width
@@ -197,10 +208,11 @@ def sample():
     groups=[o for o in slides[17].shapes if o.shape_type==MSO_SHAPE_TYPE.GROUP]
     assert len(groups)==2 and groups[0].shapes[0].shape_type==MSO_SHAPE_TYPE.GROUP
     assert slides[17].shapes[-1].shape_type==MSO_SHAPE_TYPE.PICTURE
+    assert [o.shape_type for o in slides[18].shapes]==[MSO_SHAPE_TYPE.PLACEHOLDER,MSO_SHAPE_TYPE.PICTURE,MSO_SHAPE_TYPE.AUTO_SHAPE,MSO_SHAPE_TYPE.GROUP,MSO_SHAPE_TYPE.TABLE]
     root = ET.parse(ROOT/'ribbon.xml')
     code = (ROOT/'JTCore.bas').read_text(encoding='utf8')
     assert 'JTGuide' not in code and not any('Guide' in e.get('id','') for e in root.iter())
-    for callback,n in [('JTClipboard',3)]:
+    for callback,n in [('JTClipboard',3),('JTMirror',2)]:
         keys=[b.get('id') for b in root.iter() if b.get('onAction')==callback]
         assert len(set(keys))==n and all('"'+key+'"' in code for key in keys)
     assert sum(e.get('onAction')=='JTAllFonts' for e in root.iter())==1
@@ -209,6 +221,11 @@ def sample():
     assert all(k not in fontcode for k in ['.Size =','.Bold =','.Italic =','.Color =','.Text =','.AutoSize =','.WordWrap ='])
     assert [e.get('id') for e in root.iter() if e.get('onAction')=='JTQuickGroup']==['jtQuickGroup','jtQuickUngroup']
     assert 'eligible = (obj.Type = msoGroup' in code and 'Set parts = targets.Ungroup' in code
+    rotate=next(el for el in root.iter() if el.get('id')=='jtRotate')
+    assert [b.get('id') for b in rotate][-2:]==['jtFlipH','jtFlipV']
+    assert 'If newFrames(1).isMirror Then' in code and 'f.isMirror = True' in code
+    assert 'Case "jtFlipH": axis = msoFlipHorizontal' in code
+    assert 'Case "jtFlipV": axis = msoFlipVertical' in code
     fitmenu=next(e for e in root.iter() if e.get('id')=='jtFitMenu')
     assert [b.get('id') for b in fitmenu]==['jtFixed','jtGrow','jtFitBoth','jtShrink','jtWrapOn','jtWrapOff']
     assert 'f.wrapState = .WordWrap' in code and 's.TextFrame2.WordWrap = f.wrapState' in code
@@ -237,7 +254,7 @@ def test_package():
                 links=ET.fromstring(z.read('customUI/_rels/customUI.xml.rels'))
                 image_map={r.get('Id'):r.get('Target') for r in links}
                 controls=[e for e in ET.fromstring(z.read(RIBBON)).iter() if e.tag.endswith(('}button','}menu'))]
-                assert len(controls)==len(image_map)==61
+                assert len(controls)==len(image_map)==63
                 for control in controls:
                     icon=Image.open(BytesIO(z.read('customUI/'+image_map[control.get('image')])))
                     assert icon.size==(16,16) and icon.mode=='RGBA' and icon.getbbox()
